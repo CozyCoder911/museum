@@ -1,0 +1,1512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The museum of our best moments</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0912;touch-action:none;overscroll-behavior:none}
+body{font-family:'Jost',sans-serif;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas.gl{position:fixed;inset:0;display:block}
+#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;background:radial-gradient(ellipse at 50% 40%,rgba(30,20,40,.78),rgba(8,6,14,.94));transition:opacity 1.6s}
+#start.off{opacity:0;pointer-events:none}
+#start small{font:500 11px 'Jost';letter-spacing:.42em;text-transform:uppercase;color:#ffc9a6}
+#start h1{font:italic 500 clamp(38px,8vw,72px)/1.05 'Cormorant Garamond',serif}
+#start p{font:italic 500 clamp(18px,3.6vw,24px) 'Cormorant Garamond',serif;color:#d9dcef;max-width:520px}
+#roles{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.go{margin-top:10px;font:500 12px 'Jost';letter-spacing:.34em;text-transform:uppercase;padding:15px 32px;border-radius:40px;border:1px solid rgba(255,210,180,.65);background:rgba(255,190,150,.08);color:#ffe8d8;cursor:pointer;transition:.3s}
+#start .hint{font:400 12px 'Jost';letter-spacing:.06em;color:#bfb6cc;max-width:420px}
+.go:hover{background:rgba(255,190,150,.2);box-shadow:0 0 30px rgba(255,160,110,.35)}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:44vh;z-index:2;pointer-events:none;background:linear-gradient(transparent,rgba(8,4,14,.55) 45%,rgba(8,4,14,.9))}
+#card{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:min(560px,calc(100vw - 32px));text-align:center;pointer-events:none;transition:opacity .6s}
+#card small{font:500 10px 'Jost';letter-spacing:.4em;text-transform:uppercase;color:#ffb68a}
+#card h2{font:italic 500 clamp(28px,5vw,42px)/1.1 'Cormorant Garamond',serif;margin:6px 0 8px;text-shadow:0 2px 18px #000}
+#card p{font:italic 500 clamp(18px,3.2vw,23px)/1.35 'Cormorant Garamond',serif;color:#f0e6ea;text-shadow:0 2px 14px #000}
+#pad{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;opacity:0;pointer-events:none;transition:opacity 1s;touch-action:none}
+#pad.on{opacity:1;pointer-events:auto}
+#pad button{border-radius:50%;border:1px solid rgba(255,210,180,.6);background:rgba(10,8,16,.55);backdrop-filter:blur(6px);cursor:pointer;display:grid;place-items:center;touch-action:none}
+#pad button.act{background:rgba(255,170,120,.4)}
+#pad svg{width:24px;height:24px;fill:none;stroke:#ffe8d8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#pad .u{grid-column:2;grid-row:1}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+#net{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:4;display:flex;align-items:center;gap:8px;font:500 10px 'Jost';letter-spacing:.2em;text-transform:uppercase;color:#ffcfae;text-shadow:0 1px 8px #000;opacity:0;transition:opacity 1s}
+#net.on{opacity:1}#net button{font:500 10px 'Jost';letter-spacing:.14em;text-transform:uppercase;padding:7px 11px;border-radius:20px;border:1px solid rgba(255,210,180,.6);background:rgba(10,8,16,.6);color:#ffe8d8;cursor:pointer}
+@media (max-width:700px){#card{bottom:calc(168px + env(safe-area-inset-bottom))}#pad{right:50%;margin-right:-93px}}
+#top{position:fixed;left:18px;top:calc(14px + env(safe-area-inset-top));z-index:3;font:500 10px 'Jost';letter-spacing:.36em;text-transform:uppercase;color:#ffcfae;text-shadow:0 1px 8px #000}
+#final{position:fixed;left:0;right:0;top:calc(8vh + env(safe-area-inset-top));z-index:3;text-align:center;padding:0 24px;pointer-events:none}
+#final p{font:italic 500 clamp(24px,5.2vw,40px)/1.35 'Cormorant Garamond',serif;text-shadow:0 2px 20px #000,0 0 40px rgba(255,160,110,.45);opacity:0;filter:blur(8px);transform:translateY(10px);transition:2.2s}
+#final.on p{opacity:1;filter:none;transform:none}#final.on p:nth-child(2){transition-delay:2.2s}#final.on p:nth-child(3){transition-delay:4.4s}
+#acts{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity 1s}
+#acts.on{opacity:1;pointer-events:auto}
+#acts button{width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,210,180,.6);background:rgba(10,8,16,.6);backdrop-filter:blur(6px);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#ffe8d8;font:500 8px 'Jost';letter-spacing:.14em;text-transform:uppercase;touch-action:manipulation}
+#acts button svg{width:21px;height:21px;fill:none;stroke:#ffd9c4;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#acts button.on{background:rgba(255,140,170,.38);border-color:#ff9ab4}
+#chat{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(40px + env(safe-area-inset-top));z-index:4;width:min(330px,calc(100vw - 28px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#log{display:flex;flex-direction:column;gap:4px}
+#log div{font:400 13px/1.35 'Jost';color:#fff;background:rgba(10,8,16,.58);border-radius:12px;padding:5px 11px;align-self:flex-start;max-width:100%;text-shadow:0 1px 4px #000;animation:fin .3s;transition:opacity 1.2s;word-wrap:break-word}
+#log div b{font-weight:500;margin-right:6px}
+#chatf{display:none;pointer-events:auto;gap:6px}#chatf.on{display:flex}
+#chatf input{flex:1;min-width:0;font:400 15px 'Jost';padding:10px 14px;border-radius:22px;border:1px solid rgba(255,210,180,.6);background:rgba(10,8,16,.82);color:#fff;outline:none}
+#chatf button{font:500 11px 'Jost';letter-spacing:.2em;text-transform:uppercase;padding:0 14px;border-radius:22px;border:1px solid rgba(255,210,180,.6);background:rgba(255,190,150,.18);color:#ffe8d8;cursor:pointer}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.bub{position:absolute;transform:translate(-50%,-100%);max-width:230px;font:italic 500 18px/1.22 'Cormorant Garamond',serif;color:#2a1b24;background:#fff6ef;border-radius:14px;padding:7px 13px;box-shadow:0 4px 18px rgba(0,0,0,.45);transition:opacity .5s;text-align:center;word-wrap:break-word}
+.bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff6ef;border-bottom:0}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;font:500 11px 'Jost';letter-spacing:.2em;text-transform:uppercase;color:#ffe8d8;background:rgba(10,8,16,.75);border:1px solid rgba(255,210,180,.5);padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+@keyframes fin{from{opacity:0;transform:translateY(4px)}}
+@media (max-width:700px){#acts{display:grid;grid-template-columns:repeat(2,48px);gap:8px;left:10px;bottom:calc(16px + env(safe-area-inset-bottom))}#acts button{width:48px;height:48px}#chat{top:calc(34px + env(safe-area-inset-top));width:calc(100vw - 24px)}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="top">The museum of our best moments</div>
+<div id="final"><p>I love you so much, my dear beautiful Hidaya.</p><p>I can't live without you.</p><p>I'm always afraid of losing you.</p></div>
+<div id="card"><small id="cn"></small><h2 id="ct"></h2><p id="cp"></p></div>
+<div id="pad"><button data-k="ArrowUp" class="u" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button data-k="ArrowLeft" class="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-k="ArrowDown" class="d" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><button data-k="ArrowRight" class="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div id="net"><span id="nt"></span><button id="cp2" hidden>Copy Hidaya's link</button></div>
+<div id="acts">
+  <button id="aKiss" aria-label="Kiss"><svg viewBox="0 0 24 24"><path d="M3 12c2.5-3.5 5.5-5 9-2.6C15.5 7 18.5 8.5 21 12c-2.5 4-5.5 6-9 6s-6.5-2-9-6z"/><path d="M3 12c3 1.2 6 1.6 9 0 3 1.6 6 1.2 9 0"/></svg>kiss</button>
+  <button id="aHug" aria-label="Hug"><svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="2.6"/><circle cx="16" cy="6" r="2.6"/><path d="M3.5 20c0-5 2-8 4.5-8s4 1.6 4 4c0-2.4 1.5-4 4-4s4.5 3 4.5 8"/><path d="M6 14.5c2.5 2 9.5 2 12 0"/></svg>hug</button>
+  <button id="aHand" aria-label="Hold hands"><svg viewBox="0 0 24 24"><circle cx="7" cy="5.5" r="2.4"/><circle cx="17" cy="5.5" r="2.4"/><path d="M7 9v6l-2 6M7 15l2 6M17 9v6l-2 6M17 15l2 6"/><path d="M7 11.5l5 2 5-2"/></svg>hands</button>
+  <button id="aChat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>chat</button>
+</div>
+<div id="chat"><div id="log"></div><form id="chatf" autocomplete="off"><input id="chati" maxlength="140" placeholder="Say something sweet…" enterkeyhint="send"><button type="submit">send</button></form></div>
+<div id="bubbles"></div><div id="toast"></div>
+<div id="start"><small>For Hidaya</small><h1>The museum of<br>our best moments</h1><p>Come in. Take your time.</p><div id="roles"><button class="go" data-r="ayman">I'm Ayman</button><button class="go" data-r="hidaya">I'm Hidaya</button></div><div class="hint">Each of you walks your own character with the arrow keys (or the arrow buttons on a phone). Open the same link on two screens to walk together.</div></div>
+
+<script>
+/* ============ the two pixel characters (same as the birthday page) ============ */
+const SPRITES = {
+    // Each character has several poses (frames) used for walking, throwing flowers, hugging and moods.
+    boy: {   // Ayman: plain black shirt, black pants, white sneakers
+      palette:{'h':'#121012','H':'#2c2729','f':'#c9a488','s':'#f0c6a2','S':'#d8a37f','E':'#0e0c0d','e':'#1a0e0a','p':'#26262d','Q':'#383842','P':'#17171c','w':'#ffffff','b':'#121012','m':'#c08070','c':'#1c1c22','C':'#33333d','D':'#0d0d11','g':'#585866','W':'#ffffff','R':'#e04440','B':'#5b3a29','Y':'#e2b84e','G':'#a9a9b8','i':'#3a2418','F':'#b8957c','L':'#2e2430','l':'#6e6080','v':'#121012','n':'#b07a5c','M':'#6a3a34','T':'#b8865f','K':'#1a1416','0':'#080708','1':'#131112','2':'#524337','3':'#6c5948','4':'#614939','5':'#080708','6':'#050507','7':'#16161b','8':'#0c0c0f','9':'#281a12','!':'#111114','$':'#0a0a0c','%':'#727272','&':'#4c4c52'},
+      frames:{
+        idle:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "...................001001001001...................",
+          ".................00hhHhhHhhHhhH10.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbbmmmmmmbbbbbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5................",
+          ".................5bbbbbbbbbbbbbb5.................",
+          "..................5bbbbbbbbbbbb5..................",
+          "...................5bbbbbbbbbb5...................",
+          "....................5bbbbbbbb5....................",
+          "....................4SssssssS4....................",
+          "....................4SssssssS4....................",
+          "....................6SssssssS6....................",
+          "...............78887DDcSSSScDD88886...............",
+          "..............7CcccCcccSggScccccccD6..............",
+          "..............7CcccCccccggccccccccD6..............",
+          "..............7CcccCCcccgWccccDcccD6..............",
+          "..............7CcccCCcccggccccDcccD6..............",
+          "..............6DDDDCCcccgWccccDDDDD6..............",
+          "...............3ss7CCcccCCccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............4SS7CCcccccccccD4SS4...............",
+          "...............4SS9BBBBBYYBBBBB4SS4...............",
+          "................44!pppppppppppP$44................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................%ppppp!!ppppP&..................",
+          ".................%wwwwwG&%wwwwwG&.................",
+          ".................&GGGGGG&&GGGGGG&.................",
+          "..................&&&&&&..&&&&&&.................."
+        ],
+        walk1:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "...................001001001001...................",
+          ".................00hhHhhHhhHhhH10.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbbmmmmmmbbbbbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5................",
+          ".................5bbbbbbbbbbbbbb5.................",
+          "..................5bbbbbbbbbbbb5..................",
+          "...................5bbbbbbbbbb5...................",
+          "....................5bbbbbbbb5....................",
+          "....................4SssssssS4....................",
+          "....................4SssssssS4....................",
+          "....................6SssssssS6....................",
+          "...............78887DDcSSSScDD88886...............",
+          "..............7CcccCcccSggScccccccD6..............",
+          "..............7CcccCccccggccccccccD6..............",
+          "..............7CcccCCcccgWccccDcccD6..............",
+          "..............7CcccCCcccggccccDcccD6..............",
+          "..............6DDDDCCcccgWccccDDssD6..............",
+          "...............3ss7CCcccCCccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD4SS4...............",
+          "...............4SS7CCcccccccccD4SS4...............",
+          "...............4SS9BBBBBYYBBBBB944................",
+          "................44!pppppppppppP$..................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................%ppppp!!ppppP$..................",
+          ".................%wwwwwG&!ppppP&..................",
+          ".................&GGGGGG&%wwwwwG&.................",
+          "..................&&&&&&.&GGGGGG&.................",
+          "..........................&&&&&&.................."
+        ],
+        walk2:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "...................001001001001...................",
+          ".................00hhHhhHhhHhhH10.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbbmmmmmmbbbbbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5................",
+          ".................5bbbbbbbbbbbbbb5.................",
+          "..................5bbbbbbbbbbbb5..................",
+          "...................5bbbbbbbbbb5...................",
+          "....................5bbbbbbbb5....................",
+          "....................4SssssssS4....................",
+          "....................4SssssssS4....................",
+          "....................6SssssssS6....................",
+          "...............78887DDcSSSScDD88886...............",
+          "..............7CcccCcccSggScccccccD6..............",
+          "..............7CcccCccccggccccccccD6..............",
+          "..............7CcccCCcccgWccccDcccD6..............",
+          "..............7CcccCCcccggccccDcccD6..............",
+          "..............6DssDCCcccgWccccDDDDD6..............",
+          "...............3ss7CCcccCCccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............4SS7CCcccccccccD3ss3...............",
+          "...............4SS7CCcccccccccD4SS4...............",
+          "................449BBBBBYYBBBBB4SS4...............",
+          "..................!pppppppppppP$44................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP&..................",
+          "..................%ppppp!%wwwwwG&.................",
+          ".................%wwwwwG&&GGGGGG&.................",
+          ".................&GGGGGG&.&&&&&&..................",
+          "..................&&&&&&.........................."
+        ],
+        throw:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "...................001001001001...................",
+          ".................00hhHhhHhhHhhH10.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbbmmmmmmbbbbbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5..44............",
+          ".................5bbbbbbbbbbbbbb5..4SS4...........",
+          "..................5bbbbbbbbbbbb5...4SS4...........",
+          "...................5bbbbbbbbbb5....3ss3...........",
+          "....................5bbbbbbbb5.....3ss3...........",
+          "....................4SssssssS4....3ss3............",
+          "....................4SssssssS4....3ss3............",
+          "....................6SssssssS6...3ss3.............",
+          "...............78887DDcSSSScDD8888ss3.............",
+          "..............7CcccCcccSggSccccccc83..............",
+          "..............7CcccCccccggccccccccc8..............",
+          "..............7CcccCCcccgWccccD8ccc8..............",
+          "..............7CcccCCcccggccccD6888...............",
+          "..............6DDDDCCcccgWccccD6..................",
+          "...............3ss7CCcccCCccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............4SS7CCcccccccccD6..................",
+          "...............4SS9BBBBBYYBBBBB9..................",
+          "................44!pppppppppppP$..................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................%ppppp!!ppppP&..................",
+          ".................%wwwwwG&%wwwwwG&.................",
+          ".................&GGGGGG&&GGGGGG&.................",
+          "..................&&&&&&..&&&&&&.................."
+        ],
+        hug:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "...................001001001001...................",
+          ".................00hhHhhHhhHhhH10.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbbmmmmmmbbbbbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5................",
+          ".................5bbbbbbbbbbbbbb5.................",
+          "..................5bbbbbbbbbbbb5..................",
+          "...................5bbbbbbbbbb5...................",
+          "....................5bbbbbbbb5....................",
+          "....................4SssssssS4....................",
+          "....................4SssssssS4....................",
+          "....................6SssssssS6....................",
+          "...............78887DDcSSSScDD88888...............",
+          "..............7CcccCcccSggScccccccc3333333344.....",
+          "..............7CcccCccccggcccccccccssssssssSS4....",
+          "..............7CcccCCcccgWccccDccccssssssssSS4....",
+          "..............7CcccCCcccggccccDcccc8333333344.....",
+          "..............6DDDDCCcccgWccccD6888...............",
+          "...............3ss7CCcccCCccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............3ss7CCcccccccccD6..................",
+          "...............4SS7CCcccccccccD6..................",
+          "...............4SS9BBBBBYYBBBBB9..................",
+          "................44!pppppppppppP$..................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................%ppppp!!ppppP&..................",
+          ".................%wwwwwG&%wwwwwG&.................",
+          ".................&GGGGGG&&GGGGGG&.................",
+          "..................&&&&&&..&&&&&&.................."
+        ],
+        sad:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "...................001001001001...................",
+          ".................00hhHhhHhhHhhH10.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3ssssEEEssssEEEssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbbbmmmmbbbbbbb5...............",
+          "...............5bbbbbbmbbbbmbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5................",
+          ".................5bbbbbbbbbbbbbb5.................",
+          "..................5bbbbbbbbbbbb5..................",
+          "...................5bbbbbbbbbb5...................",
+          "....................5bbbbbbbb5....................",
+          "....................6SssssssS6....................",
+          "...............78887DDcSSSScDD88886...............",
+          "..............7CcccCcccSggScccccccD6..............",
+          "..............7CcccCccccggccccccccD6..............",
+          "..............7CcccCCcccgWccccDcccD6..............",
+          "..............7CcccCCcccggccccDcccD6..............",
+          "..............6DDDDCCcccgWccccDDDDD6..............",
+          "...............3ss7CCcccCCccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............4SS7CCcccccccccD4SS4...............",
+          "...............4SS9BBBBBYYBBBBB4SS4...............",
+          "................44!pppppppppppP$44................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................%ppppp!!ppppP&..................",
+          ".................%wwwwwG&%wwwwwG&.................",
+          ".................&GGGGGG&&GGGGGG&.................",
+          "..................&&&&&&..&&&&&&.................."
+        ],
+        happy:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          ".................0010001000100010.................",
+          "................0hhHhhhHhhhHhhhHh0................",
+          "...............0hHhhhhhhhHhhhhHhhh0...............",
+          "...............0hhHhhhhhhhHhhhhhHh0...............",
+          "...............0hhhhhHhhhhhhhHhhhh0...............",
+          "...............2FFssssssssssssssFF2...............",
+          "...............2FssssssssssssssssF2...............",
+          "...............3ssssssssssssssssss3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3sEEEEEEssssEEEEEEs3...............",
+          "...............3ssssssssssssssssss3...............",
+          "..............34KKKKKKKKKKKKKKKKKK43..............",
+          ".............3sSsKsweewKssKweewsKsSs3.............",
+          ".............3sSsKsssssKssKsssssKsSs3.............",
+          ".............3sssKKKKKKKssKKKKKKKsss3.............",
+          ".............3sssssssssssSssssssssss3.............",
+          "..............3ssssssssnSSnssssssss3..............",
+          "...............5bssssssssssssssssb5...............",
+          "...............5bbssbbbbbbbbbbssbb5...............",
+          "...............5bbbbbbbbbbbbbbbbbb5...............",
+          "...............5bbbbbMWWWWWWMbbbbb5...............",
+          "...............5bbbbbbmmmmmmbbbbbb5...............",
+          "................5bbbbbbbbbbbbbbbb5................",
+          ".................5bbbbbbbbbbbbbb5.................",
+          "..................5bbbbbbbbbbbb5..................",
+          "...................5bbbbbbbbbb5...................",
+          "....................5bbbbbbbb5....................",
+          "....................4SssssssS4....................",
+          "....................4SssssssS4....................",
+          "....................4SssssssS4....................",
+          "....................6684444866....................",
+          "...............78887DDcSSSScDD88886...............",
+          "..............7CcccCcccSggScccccccD6..............",
+          "..............7CcccCccccggccccccccD6..............",
+          "..............7CcccCCcccgWccccDcccD6..............",
+          "..............7CcccCCcccggccccDcccD6..............",
+          "..............6DDDDCCcccgWccccDDDDD6..............",
+          "...............3ss7CCcccCCccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............3ss7CCcccccccccD3ss3...............",
+          "...............4SS7CCcccccccccD4SS4...............",
+          "...............4SS9BBBBBYYBBBBB4SS4...............",
+          "................44!pppppppppppP$44................",
+          "..................!pppppppppppP$..................",
+          "..................!pppppPpppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................!ppppp!!ppppP$..................",
+          "..................%ppppp!!ppppP&..................",
+          ".................%wwwwwG&%wwwwwG&.................",
+          ".................&GGGGGG&&GGGGGG&.................",
+          "..................&&&&&&..&&&&&&.................."
+        ]
+      }
+    },
+    girl: {  // Hidaya: red hijab with cool sunglasses on top, long loose dark denim jacket, wide-leg jeans, white sneakers
+      palette:{'h':'#7b1b2e','H':'#a63a50','a':'#1f2b4c','A':'#3d5384','r':'#5a2a1e','q':'#b5562f','s':'#ffe2cf','S':'#f2bfa6','E':'#3a2018','e':'#1e1218','w':'#ffffff','p':'#6a3a28','k':'#ffaab2','R':'#c4566a','d':'#a8222f','G':'#f4c040','b':'#ff86b5','n':'#d2b985','j':'#24396a','J':'#3c5694','N':'#e0a890','L':'#e8b0a8','K':'#5a4c5c','i':'#4a2a1e','W':'#ffffff','V':'#08080d','v':'#1b1b29','y':'#8f8fb8','x':'#8c5c4c','Y':'#b9bdcc','Z':'#141c38','u':'#92aacc','U':'#6f87ad','0':'#030305','1':'#370c14','2':'#1b253b','3':'#0d1322','4':'#414c5b','5':'#313c4d','6':'#72655d','7':'#1b2642','8':'#727272','9':'#53555b'},
+      frames:{
+        idle:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................00000000000000..................",
+          ".................0VVVVVVVVVVVVVV0.................",
+          "................0VvvvvyvVVvvvvyvV0................",
+          "................1VvvvyvvhhvvvyvvV1................",
+          "...............1hVvvvvvvhhvvvvvvVh1...............",
+          "...............1hhVVVVVVrrVVVVVVhh1...............",
+          "...............1hhhhhrrrxrrrrhhhhh1...............",
+          "...............1hhhhrrrrsrrrrrhhhh1...............",
+          "...............1hhhrrrssssssrrrhhh1...............",
+          "...............1hhrrrssssssssrrrhh1...............",
+          "...............1hhrsEEEssssEEEsrhh1...............",
+          "...............1hhrEEEEssssEEEErhh1...............",
+          "...............1hhrssssssssssssrhh1...............",
+          "...............1hheeeeesssseeeeehh1...............",
+          "...............1hhrwWiwsssswWiwrhh1...............",
+          "...............1hhrsiissssssiisrhh1...............",
+          "...............1hrsssssssSssssssrh1...............",
+          "...............1hrskksssNSNsskksrh1...............",
+          "...............1hhsskssssssssksshh1...............",
+          "...............1hrssssRRRRRRssssrh1...............",
+          "...............1hrsssssRRRRsssssrh1...............",
+          "...............1hhrSssssssssssSrhh1...............",
+          "...............1hhhrSSssssssSSrhhh1...............",
+          "...............1hhhhhSSSSSSSShhhhh1...............",
+          "...............1hhhhhhhhhhhhhhhhhh1...............",
+          "..............1hhhhhHhhhhhhhhhhhhhh1..............",
+          ".............1hhhhhhhHHhhhhhhhhhhhhh1.............",
+          ".............1hhhhhhhhhHHhhhhhhHhhhh1.............",
+          "............1hhhhHhhhhhhhHHhhhhhHhhhh1............",
+          ".............2AaaaAhHhhhhhhhHhhhaaaa3.............",
+          ".............2AaaaAhhHhhhhhHhhhhaaaa3.............",
+          ".............2AaaaAhhhhhHhhhhhhaaaaa3.............",
+          ".............2AaaaAaaaaaanaaaaaaaaaa3.............",
+          ".............2AaaaAAAAAaaAaaAAAAaaaa3.............",
+          ".............2AaaaAAaaAaaAaaAaaAaaaa3.............",
+          ".............2AaaaaAaaAaanaaAaaAaaaa3.............",
+          ".............2AaaaaAaaAaaAaaAaaAaaaa3.............",
+          ".............2AaaaaAAAAaaAaaAAAAaaaa3.............",
+          ".............2Aaaaaaaaaaanaaaaaaaaaa3.............",
+          ".............2AaaaaaaaaaaAaaaaaaaaaa3.............",
+          ".............4uuuuaaaaaaaAaaaaaauuuu4.............",
+          ".............5UUUUAAAAAAanaAAAAAUUUU5.............",
+          ".............6ssAaAaaaaAaAaAaaaaAass6.............",
+          ".............6ssAaAaaaaAaAaAaaaaAass6.............",
+          "..............62AaAaaaaAanaAaaaaAa36..............",
+          "...............2AaAAAAAAaAaAAAAAAa3...............",
+          "...............2AAAAAAAAAAAAAAAAAA2...............",
+          "................227JjjjjjjjjjjJ722................",
+          "..................7JjjjjZZjjjjJ7..................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................8JjjjjjjZZjjjjjjJ8................",
+          "...............8wwwwwwww88wwwwwwww8...............",
+          "...............9YYYYYYYY99YYYYYYYY9...............",
+          "................99999999..99999999................",
+          ".................................................."
+        ],
+        walk1:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................00000000000000..................",
+          ".................0VVVVVVVVVVVVVV0.................",
+          "................0VvvvvyvVVvvvvyvV0................",
+          "................1VvvvyvvhhvvvyvvV1................",
+          "...............1hVvvvvvvhhvvvvvvVh1...............",
+          "...............1hhVVVVVVrrVVVVVVhh1...............",
+          "...............1hhhhhrrrxrrrrhhhhh1...............",
+          "...............1hhhhrrrrsrrrrrhhhh1...............",
+          "...............1hhhrrrssssssrrrhhh1...............",
+          "...............1hhrrrssssssssrrrhh1...............",
+          "...............1hhrsEEEssssEEEsrhh1...............",
+          "...............1hhrEEEEssssEEEErhh1...............",
+          "...............1hhrssssssssssssrhh1...............",
+          "...............1hheeeeesssseeeeehh1...............",
+          "...............1hhrwWiwsssswWiwrhh1...............",
+          "...............1hhrsiissssssiisrhh1...............",
+          "...............1hrsssssssSssssssrh1...............",
+          "...............1hrskksssNSNsskksrh1...............",
+          "...............1hhsskssssssssksshh1...............",
+          "...............1hrssssRRRRRRssssrh1...............",
+          "...............1hrsssssRRRRsssssrh1...............",
+          "...............1hhrSssssssssssSrhh1...............",
+          "...............1hhhrSSssssssSSrhhh1...............",
+          "...............1hhhhhSSSSSSSShhhhh1...............",
+          "...............1hhhhhhhhhhhhhhhhhh1...............",
+          "..............1hhhhhHhhhhhhhhhhhhhh1..............",
+          ".............1hhhhhhhHHhhhhhhhhhhhhh1.............",
+          ".............1hhhhhhhhhHHhhhhhhHhhhh1.............",
+          "............1hhhhHhhhhhhhHHhhhhhHhhhh1............",
+          ".............2AaaaAhHhhhhhhhHhhhaaaa3.............",
+          ".............2AaaaAhhHhhhhhHhhhhaaaa3.............",
+          ".............2AaaaAhhhhhHhhhhhhaaaaa3.............",
+          ".............2AaaaAaaaaaanaaaaaaaaaa3.............",
+          ".............3aaaaAAAAAaaAaaAAAAaaaa3.............",
+          ".............3aaaaAAaaAaaAaaAaaAaaaa3.............",
+          ".............3aaaaaAaaAaanaaAaaAaaaa3.............",
+          ".............3aaaaaAaaAaaAaaAaaAaaaa3.............",
+          ".............3aaaaaAAAAaaAaaAAAAaaaa3.............",
+          ".............3aaaaaaaaaaanaaaaaaaaaa3.............",
+          ".............4uuuuaaaaaaaAaaaaaaaaaa3.............",
+          ".............5UUUUaaaaaaaAaaaaaauuuu4.............",
+          ".............6ssAaAAAAAAanaAAAAAUUUU5.............",
+          ".............6ssAaAaaaaAaAaAaaaaAass6.............",
+          "..............62AaAaaaaAaAaAaaaaAass6.............",
+          "...............2AaAaaaaAanaAaaaaAa36..............",
+          "...............2AaAAAAAAaAaAAAAAAa3...............",
+          "...............2AAAAAAAAAAAAAAAAAA2...............",
+          "................227JjjjjjjjjjjJ722................",
+          "..................7JjjjjZZjjjjJ7..................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................7JjjjjjjZZjjjjjjJ8................",
+          "................8JjjjjjjZZwwwwwwww8...............",
+          "...............8wwwwwwww89YYYYYYYY9...............",
+          "...............9YYYYYYYY9.99999999................",
+          "................99999999..........................",
+          ".................................................."
+        ],
+        walk2:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................00000000000000..................",
+          ".................0VVVVVVVVVVVVVV0.................",
+          "................0VvvvvyvVVvvvvyvV0................",
+          "................1VvvvyvvhhvvvyvvV1................",
+          "...............1hVvvvvvvhhvvvvvvVh1...............",
+          "...............1hhVVVVVVrrVVVVVVhh1...............",
+          "...............1hhhhhrrrxrrrrhhhhh1...............",
+          "...............1hhhhrrrrsrrrrrhhhh1...............",
+          "...............1hhhrrrssssssrrrhhh1...............",
+          "...............1hhrrrssssssssrrrhh1...............",
+          "...............1hhrsEEEssssEEEsrhh1...............",
+          "...............1hhrEEEEssssEEEErhh1...............",
+          "...............1hhrssssssssssssrhh1...............",
+          "...............1hheeeeesssseeeeehh1...............",
+          "...............1hhrwWiwsssswWiwrhh1...............",
+          "...............1hhrsiissssssiisrhh1...............",
+          "...............1hrsssssssSssssssrh1...............",
+          "...............1hrskksssNSNsskksrh1...............",
+          "...............1hhsskssssssssksshh1...............",
+          "...............1hrssssRRRRRRssssrh1...............",
+          "...............1hrsssssRRRRsssssrh1...............",
+          "...............1hhrSssssssssssSrhh1...............",
+          "...............1hhhrSSssssssSSrhhh1...............",
+          "...............1hhhhhSSSSSSSShhhhh1...............",
+          "...............1hhhhhhhhhhhhhhhhhh1...............",
+          "..............1hhhhhHhhhhhhhhhhhhhh1..............",
+          ".............1hhhhhhhHHhhhhhhhhhhhhh1.............",
+          ".............1hhhhhhhhhHHhhhhhhHhhhh1.............",
+          "............1hhhhHhhhhhhhHHhhhhhHhhhh1............",
+          ".............2AaaaAhHhhhhhhhHhhhaaaa3.............",
+          ".............2AaaaAhhHhhhhhHhhhhaaaa3.............",
+          ".............2AaaaAhhhhhHhhhhhhaaaaa3.............",
+          ".............2AaaaAaaaaaanaaaaaaaaaa3.............",
+          ".............2AaaaAAAAAaaAaaAAAAaaaa3.............",
+          ".............2AaaaAAaaAaaAaaAaaAaaaa3.............",
+          ".............2AaaaaAaaAaanaaAaaAaaaa3.............",
+          ".............2AaaaaAaaAaaAaaAaaAaaaa3.............",
+          ".............2AaaaaAAAAaaAaaAAAAaaaa3.............",
+          ".............2Aaaaaaaaaaanaaaaaaaaaa3.............",
+          ".............2AaaaaaaaaaaAaaaaaauuuu4.............",
+          ".............4uuuuaaaaaaaAaaaaaaUUUU5.............",
+          ".............5UUUUAAAAAAanaAAAAAAass6.............",
+          ".............6ssAaAaaaaAaAaAaaaaAass6.............",
+          ".............6ssAaAaaaaAaAaAaaaaAa36..............",
+          "..............62AaAaaaaAanaAaaaaAa3...............",
+          "...............2AaAAAAAAaAaAAAAAAa3...............",
+          "...............2AAAAAAAAAAAAAAAAAA2...............",
+          "................227JjjjjjjjjjjJ722................",
+          "..................7JjjjjZZjjjjJ7..................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................8JjjjjjjZZjjjjjjJ7................",
+          "...............8wwwwwwwwZZjjjjjjJ8................",
+          "...............9YYYYYYYY98wwwwwwww8...............",
+          "................99999999.9YYYYYYYY9...............",
+          "..........................99999999................",
+          ".................................................."
+        ],
+        throw:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................00000000000000..................",
+          ".................0VVVVVVVVVVVVVV0.................",
+          "................0VvvvvyvVVvvvvyvV0................",
+          "................1VvvvyvvhhvvvyvvV1................",
+          "...............1hVvvvvvvhhvvvvvvVh1...............",
+          "...............1hhVVVVVVrrVVVVVVhh1...............",
+          "...............1hhhhhrrrxrrrrhhhhh1...............",
+          "...............1hhhhrrrrsrrrrrhhhh1...............",
+          "...............1hhhrrrssssssrrrhhh1...............",
+          "...............1hhrrrssssssssrrrhh1...............",
+          "...............1hhrsEEEssssEEEsrhh1...............",
+          "...............1hhrEEEEssssEEEErhh1...............",
+          "...............1hhrssssssssssssrhh1...............",
+          "...............1hheeeeesssseeeeehh1...............",
+          "...............1hhrwWiwsssswWiwrhh1...............",
+          "...............1hhrsiissssssiisrhh1...............",
+          "...............1hrsssssssSssssssrh1...............",
+          "...............1hrskksssNSNsskksrh1...............",
+          "...............1hhsskssssssssksshh1...............",
+          "...............1hrssssRRRRRRssssrh1...............",
+          "...............1hrsssssRRRRsssssrh1...............",
+          "...............1hhrSssssssssssSrhh1...............",
+          "............66.1hhhrSSssssssSSrhhh1...............",
+          "...........6ss61hhhhhSSSSSSSShhhhh1...............",
+          "...........6ss61hhhhhhhhhhhhhhhhhh1...............",
+          "...........4uu3hhhhhHhhhhhhhhhhhhhh1..............",
+          "............3aahhhhhhHHhhhhhhhhhhhhh1.............",
+          "............3aahhhhhhhhHHhhhhhhHhhhh1.............",
+          "............1haahHhhhhhhhHHhhhhhHhhhh1............",
+          ".............3aaaaAhHhhhhhhhHhhhaaaa3.............",
+          "..............3aaaAhhHhhhhhHhhhhaaaa3.............",
+          "..............3aaaAhhhhhHhhhhhhaaaaa3.............",
+          "..............3aaaAaaaaaanaaaaaaaaaa3.............",
+          "..............3aaaAAAAAaaAaaAAAAaaaa3.............",
+          "...............332AAaaAaaAaaAaaAaaaa3.............",
+          "................2AaAaaAaanaaAaaAaaaa3.............",
+          "................2AaAaaAaaAaaAaaAaaaa3.............",
+          "................2AaAAAAaaAaaAAAAaaaa3.............",
+          "................2Aaaaaaaanaaaaaaaaaa3.............",
+          "................2AaaaaaaaAaaaaaaaaaa3.............",
+          "................2AaaaaaaaAaaaaaauuuu4.............",
+          "...............2AaAAAAAAanaAAAAAUUUU5.............",
+          "...............2AaAaaaaAaAaAaaaaAass6.............",
+          "...............2AaAaaaaAaAaAaaaaAass6.............",
+          "...............2AaAaaaaAanaAaaaaAa36..............",
+          "...............2AaAAAAAAaAaAAAAAAa3...............",
+          "...............2AAAAAAAAAAAAAAAAAA2...............",
+          "................227JjjjjjjjjjjJ722................",
+          "..................7JjjjjZZjjjjJ7..................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................8JjjjjjjZZjjjjjjJ8................",
+          "...............8wwwwwwww88wwwwwwww8...............",
+          "...............9YYYYYYYY99YYYYYYYY9...............",
+          "................99999999..99999999................",
+          ".................................................."
+        ],
+        hug:[
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................................................",
+          "..................00000000000000..................",
+          ".................0VVVVVVVVVVVVVV0.................",
+          "................0VvvvvyvVVvvvvyvV0................",
+          "................1VvvvyvvhhvvvyvvV1................",
+          "...............1hVvvvvvvhhvvvvvvVh1...............",
+          "...............1hhVVVVVVrrVVVVVVhh1...............",
+          "...............1hhhhhrrrxrrrrhhhhh1...............",
+          "...............1hhhhrrrrsrrrrrhhhh1...............",
+          "...............1hhhrrrssssssrrrhhh1...............",
+          "...............1hhrrrssssssssrrrhh1...............",
+          "...............1hhrsEEEssssEEEsrhh1...............",
+          "...............1hhrEEEEssssEEEErhh1...............",
+          "...............1hhrssssssssssssrhh1...............",
+          "...............1hheeeeesssseeeeehh1...............",
+          "...............1hhrwWiwsssswWiwrhh1...............",
+          "...............1hhrsiissssssiisrhh1...............",
+          "...............1hrsssssssSssssssrh1...............",
+          "...............1hrskksssNSNsskksrh1...............",
+          "...............1hhsskssssssssksshh1...............",
+          "...............1hrssssRRRRRRssssrh1...............",
+          "...............1hrsssssRRRRsssssrh1...............",
+          "...............1hhrSssssssssssSrhh1...............",
+          "...............1hhhrSSssssssSSrhhh1...............",
+          "...............1hhhhhSSSSSSSShhhhh1...............",
+          "...............1hhhhhhhhhhhhhhhhhh1...............",
+          "..............1hhhhhHhhhhhhhhhhhhhh1..............",
+          ".............1hhhhhhhHHhhhhhhhhhhhhh1.............",
+          ".............1hhhhhhhhhHHhhhhhhHhhhh1.............",
+          "............1hhhhHhhhhhhhHHhhhhhHhhhh1............",
+          "....66443333333aaaAhHhhhhhhhHhhhaaaa3.............",
+          "...6ssuuaaaaaaaaaaAhhHhhhhhHhhhhaaaa3.............",
+          "...6ssuuaaaaaaaaaaAhhhhhHhhhhhhaaaaa3.............",
+          "....66443333333aaaAaaaaaanaaaaaaaaaa3.............",
+          "...............332AAAAAaaAaaAAAAaaaa3.............",
+          ".................2AAaaAaaAaaAaaAaaaa3.............",
+          "................2AaAaaAaanaaAaaAaaaa3.............",
+          "................2AaAaaAaaAaaAaaAaaaa3.............",
+          "................2AaAAAAaaAaaAAAAaaaa3.............",
+          "................2Aaaaaaaanaaaaaaaaaa3.............",
+          "................2AaaaaaaaAaaaaaaaaaa3.............",
+          "................2AaaaaaaaAaaaaaauuuu4.............",
+          "...............2AaAAAAAAanaAAAAAUUUU5.............",
+          "...............2AaAaaaaAaAaAaaaaAass6.............",
+          "...............2AaAaaaaAaAaAaaaaAass6.............",
+          "...............2AaAaaaaAanaAaaaaAa36..............",
+          "...............2AaAAAAAAaAaAAAAAAa3...............",
+          "...............2AAAAAAAAAAAAAAAAAA2...............",
+          "................227JjjjjjjjjjjJ722................",
+          "..................7JjjjjZZjjjjJ7..................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          ".................7JjjjjjZZjjjjjJ7.................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................7JjjjjjjZZjjjjjjJ7................",
+          "................8JjjjjjjZZjjjjjjJ8................",
+          "...............8wwwwwwww88wwwwwwww8...............",
+          "...............9YYYYYYYY99YYYYYYYY9...............",
+          "................99999999..99999999................",
+          ".................................................."
+        ]
+      }
+    },
+    couple: {  // the two of them in a real hug
+      palette:{'h':'#121012','H':'#2c2729','f':'#c9a488','s':'#f0c6a2','S':'#d8a37f','E':'#0e0c0d','e':'#1a0e0a','p':'#26262d','Q':'#383842','P':'#17171c','w':'#ffffff','b':'#121012','m':'#c08070','c':'#1c1c22','C':'#33333d','D':'#0d0d11','g':'#585866','W':'#ffffff','R':'#e04440','B':'#5b3a29','Y':'#e2b84e','G':'#a9a9b8','i':'#3a2418','F':'#b8957c','L':'#2e2430','l':'#6e6080','v':'#121012','n':'#b07a5c','M':'#6a3a34','T':'#b8865f','K':'#1a1416','α':'#7b1b2e','β':'#a63a50','γ':'#1f2b4c','δ':'#3d5384','ε':'#5a2a1e','ζ':'#b5562f','η':'#ffe2cf','θ':'#f2bfa6','ι':'#3a2018','κ':'#1e1218','λ':'#ffffff','μ':'#6a3a28','ν':'#ffaab2','ξ':'#c4566a','ο':'#a8222f','π':'#f4c040','ρ':'#ff86b5','σ':'#d2b985','τ':'#24396a','υ':'#3c5694','φ':'#e0a890','χ':'#e8b0a8','ψ':'#5a4c5c','ω':'#4a2a1e','Γ':'#ffffff','Δ':'#08080d','Θ':'#1b1b29','Λ':'#8f8fb8','Ξ':'#8c5c4c','Π':'#b9bdcc','Σ':'#141c38','Φ':'#92aacc','Ψ':'#6f87ad','0':'#080708','1':'#131112','2':'#030305','3':'#370c14','4':'#524337','5':'#6c5948','6':'#614939','7':'#080708','8':'#0d1322','9':'#050507','!':'#72655d','$':'#1b253b','%':'#16161b','&':'#0c0c0f','*':'#414c5b','+':'#313c4d','-':'#281a12','=':'#111114','?':'#0a0a0c','@':'#1b2642','^':'#727272','~':'#727272','_':'#4c4c52','|':'#53555b'},
+      frames:{
+        idle:[
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          "......................................................................",
+          ".....................001001001001.....................................",
+          "...................00hhHhhHhhHhhH10...................................",
+          "..................0hhHhhhHhhhHhhhHh022222222222222....................",
+          ".................0hHhhhhhhhHhhhhHhhhΔΔΔΔΔΔΔΔΔΔΔΔΔΔ2...................",
+          ".................0hhHhhhhhhhHhhhhhHΔΘΘΘΘΛΘΔΔΘΘΘΘΛΘΔ2..................",
+          ".................0hhhhhHhhhhhhhHhhhΔΘΘΘΛΘΘααΘΘΘΛΘΘΔ3..................",
+          ".................4FFssssssssssssssαΔΘΘΘΘΘΘααΘΘΘΘΘΘΔα3.................",
+          ".................4FsssssssssssssssααΔΔΔΔΔΔεεΔΔΔΔΔΔαα3.................",
+          ".................5ssssssssssssssssαααααεεεΞεεεεααααα3.................",
+          ".................5sEEEEEEssssEEEEEααααεεεεηεεεεεαααα3.................",
+          ".................5sEEEEEEssssEEEEEαααεεεηηηηηηεεεααα3.................",
+          ".................5ssssssssssssssssααεεεηηηηηηηηεεεαα3.................",
+          "................56KKKKKKKKKKKKKKKKααεηιιιηηηηιιιηεαα3.................",
+          "...............5sSsKsweewKssKweewsααειιιιηηηηιιιιεαα3.................",
+          "...............5sSsKsssssKssKsssssααεηηηηηηηηηηηηεαα3.................",
+          "...............5sssKKKKKKKssKKKKKKαακκκκκηηηηκκκκκαα3.................",
+          "...............5sssssssssssSssssssααελΓωληηηηλΓωλεαα3.................",
+          "................5ssssssssnSSnsssssααεηωωηηηηηηωωηεαα3.................",
+          ".................7bsssssssssssssssαεηηηηηηηθηηηηηηεα3.................",
+          ".................7bbssbbbbbbbbbbssαεηννηηηφθφηηννηεα3.................",
+          ".................7bbbbbbbbbbbbbbbbααηηνηηηηηηηηνηηαα3.................",
+          ".................7bbbbbbmmmmmmbbbbαεηηηηξξξξξξηηηηεα3.................",
+          ".................7bbbbbbbbbbbbbbbbαεηηηηηξξξξηηηηηεα3.................",
+          "..................7bbbbbbbbbbbbbbbααεθηηηηηηηηηηθεαα3.................",
+          "...................7bbbbbbbbbbbbbbαααεθθηηηηηηθθεααα3.................",
+          "....................7bbbbbbbbbbbb3αααααθθθθθθθθααααα3.................",
+          ".....................6bbbbbbbbbb73αααααααααααααααααα3.................",
+          "....................6Ssbbbbbbbb73αααααβαααααααααααααα388..............",
+          "....................6SsSssssssS3αααααααββαααααααααααααγγ8.............",
+          "....................9SsSssssssS3αααααααααββααααααβααααγγ8.............",
+          "..............!!$888DDcSssssssSααααβαααααααββαααααβααααγ8.............",
+          ".............!ηηδγγγγγγγγγγγγγγγγγγγγγδγγγγγγσγγγγγγγγγγ8.............",
+          ".............!ηηδγγγγγγγγγγγγγγγγγγγγγδδδδδγγδγγδδδδγγγγ8.............",
+          ".............!ηCcccCCcccgWccccDcccD98$δδγγδγγδγγδγγδγγγγ8.............",
+          "..............%CcccCCcccggccccDcccD9$δγδγγδγγσγγδγγδγγγγ8.............",
+          "..............9DDDDCCcccgWccccDDDDD9$δγδγγδγγδγγδγγδγγγγ8.............",
+          "...............5ss%CCcccCCccccD&&&&55δγδδδδγγδγγδδδδSSγγ8.............",
+          "...............5ss%CCcccccccccDccccsssssssssssssssssSSγγ8.............",
+          "...............5ss%CCcccccccccDsssssssssssssssssssssSγγγ8.............",
+          "...............5ss%CCcccccccccD95555$δγγγγγγγδγγγγγγΦΦΦΦ*.............",
+          "...............5ss%CCcccccccccD9...$δγδδδδδδγσγδδδδδΨΨΨΨ+.............",
+          "...............5ss%CCcccccccccD9...$δγδγγγγδγδγδγγγγδγηη!.............",
+          "...............6SS%CCcccccccccD9...$δγδγγγγδγδγδγγγγδγηη!.............",
+          "...............6SS-BBBBBYYBBBBB-...$δγδγγγγδγσγδγγγγδγ8!..............",
+          "................66=pppppppppppP?...$δγδδδδδδγδγδδδδδδγ8...............",
+          "..................=pppppppppppP?...$δδδδδδδδδδδδδδδδδδ$...............",
+          "..................=pppppPpppppP?....$$@υττττττττττυ@$$................",
+          "..................=ppppp==ppppP?......@υττττΣΣττττυ@..................",
+          "..................=ppppp==ppppP?.....@υτττττΣΣτττττυ@.................",
+          "..................=ppppp==ppppP?.....@υτττττΣΣτττττυ@.................",
+          "..................=ppppp==ppppP?....@υττττττΣΣττττττυ@................",
+          "..................=ppppp==ppppP?....@υττττττΣΣττττττυ@................",
+          "..................=ppppp==ppppP?....^υττττττΣΣττττττυ^................",
+          "..................~ppppp==ppppP_...^λλλλλλλλ^^λλλλλλλλ^...............",
+          ".................~wwwwwG_~wwwwwG_..|ΠΠΠΠΠΠΠΠ||ΠΠΠΠΠΠΠΠ|...............",
+          "................._GGGGGG__GGGGGG_...||||||||..||||||||................",
+          "..................______..______......................................"
+        ]
+      }
+    }
+  };
+function bake(key){
+  const {frames, palette} = SPRITES[key], out = {};
+  for (const [pose, rows] of Object.entries(frames)){
+    const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length;
+    const x = c.getContext('2d');
+    // trim empty rows at the bottom so feet sit on the anchor point
+    rows.forEach((r, y) => [...r].forEach((ch, i) => { if (ch !== '.' && palette[ch]){ x.fillStyle = palette[ch]; x.fillRect(i, y, 1, 1); } }));
+    let bottom = rows.length; while (bottom > 0 && !/[^.]/.test(rows[bottom-1])) bottom--;
+    c.feet = bottom; out[pose] = c;
+  }
+  return out;
+}
+
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ============ YOUR MEMORIES live in memories.json (next to this page) ============
+   Each memory = one room. Put the photo file in the photos folder and write its name in "photo". */
+const DEFAULT_DATA = {
+  "_help": "Put each photo in the museum/photos folder and write its file name in \"photo\" (for example \"photos/marina.jpg\"). A full https link also works if the site allows it. Leave \"photo\" empty (\"\") and the frame stays empty. Add, remove or reorder memories: the museum builds one room per memory, in this order, then the last room.",
+  "museumTitle": "The museum of our best moments",
+  "ending": [
+    "I love you so much, my dear beautiful Hidaya.",
+    "I can't live without you.",
+    "I'm always afraid of losing you."
+  ],
+  "memories": [
+    {
+      "title": "Our first date",
+      "text": "Marina, Salé. The day our story really began.",
+      "photo": ""
+    },
+    {
+      "title": "The first time I held your hand",
+      "text": "You were showing me your driving licence, and I took your hand for the very first time.",
+      "photo": ""
+    },
+    {
+      "title": "The mall and the cinema",
+      "text": "The first time it was just you and me, at the mall and then at the cinema.",
+      "photo": ""
+    },
+    {
+      "title": "The first time I kissed your hand",
+      "text": "A small moment, and one I will never forget.",
+      "photo": ""
+    },
+    {
+      "title": "A day at the mall",
+      "text": "One day at the mall that I will never forget.",
+      "photo": ""
+    },
+    {
+      "title": "The day at the zoo",
+      "text": "A whole day together, walking through the zoo park.",
+      "photo": ""
+    },
+    {
+      "title": "Our first photo together",
+      "text": "After we made up, our first picture of the two of us. We sat down at Jrida.",
+      "photo": ""
+    },
+    {
+      "title": "The café",
+      "text": "You came wearing a pink shirt and a pink cap. I will never forget that day. I saw you and I just stood there, speechless. You looked so beautiful, and I kept asking myself how you chose someone like me.",
+      "photo": ""
+    },
+    {
+      "title": "21 October",
+      "text": "The anniversary. A day I will never forget either.",
+      "photo": ""
+    }
+  ]
+};
+async function loadData() { try { const res = await fetch('memories.json', { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.json(); } catch (e) { return DEFAULT_DATA; } }   // opened as a plain file: the built-in copy is used
+const DATA = await loadData();
+const MOMENTS = (DATA.memories || []).map(m => ({ title: m.title || '', text: m.text || '', img: m.photo || null }));
+const ENDING = DATA.ending && DATA.ending.length ? DATA.ending : DEFAULT_DATA.ending;
+
+const $ = id => document.getElementById(id);
+const { lerp, clamp } = THREE.MathUtils;
+const rand = (a, b) => a + Math.random() * (b - a);
+const C = h => new THREE.Color(h);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const N = MOMENTS.length, HALL = 5;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
+renderer.domElement.className = 'gl'; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = C(0x0b0912); scene.fog = new THREE.FogExp2(0x120d18, .018);
+const camera = new THREE.PerspectiveCamera(58, 1, .1, 120);
+function softTex(stops) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), k = g.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(s => k.addColorStop(...s)); g.fillStyle = k; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
+const dotTex = softTex([[0, 'rgba(255,255,255,1)'], [.35, 'rgba(255,255,255,.45)'], [1, 'rgba(255,255,255,0)']]);
+const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+
+/* ---------- the museum: a winding path, and along it one room per memory (and a last room) ---------- */
+const CS = 2.4, WALLH = 4.6, SIDEH = 2.7, LOWH = .75;
+const NR = N + 1, PER_LEG = 4, LEGW = 12, nLegs = Math.ceil(NR / PER_LEG), MW = nLegs * LEGW + 4, MH = 21;
+const G = Array.from({ length: MH }, () => Array(MW).fill('.')), doorSet = new Set();
+const fillG = (ch, c0, r0, c1, r1) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) G[r][c] = ch; };
+const POOL = 'ABCDEFGIJKLMNOQRTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz', ROOMS = [], roomIdx = {};
+const legC = k => 6 + k * LEGW, RA = 4, RB = 9, JT = 1, JB = 14;                 // legs: corridor columns; rooms in two rows (A, B); jogs at the top and the bottom
+fillG('S', legC(0) - 2, 16, legC(0) + 3, 19);                                      // the entrance hall, under the first corridor
+for (let k = 0; k < nLegs; k++) { const c = legC(k), north = k % 2 === 0, inLeg = Math.min(PER_LEG, NR - k * PER_LEG), last = k === nLegs - 1;
+  const order = north ? [[RB, 'L'], [RB, 'R'], [RA, 'L'], [RA, 'R']] : [[RA, 'L'], [RA, 'R'], [RB, 'L'], [RB, 'R']], used = order.slice(0, inLeg), rows = used.map(u => u[0]);
+  let top = JT, bot = JB + 1; if (last) { if (north) top = Math.min(...rows); else bot = Math.max(...rows) + 3; }
+  fillG('P', c, top, c + 1, bot);
+  if (!last) { const r0 = north ? JT : JB; fillG('P', c, r0, legC(k + 1) + 1, r0 + 1); }                         // the bend to the next corridor
+  used.forEach(([r0, side], j) => { const i = k * PER_LEG + j, fin = i >= N, ch = fin ? 'H' : POOL[i], c0 = side === 'L' ? c - 5 : c + 3, dcol = side === 'L' ? c - 1 : c + 2;
+    ROOMS.push({ id: ch, idx: fin ? -1 : i, final: fin, c0, r0, c1: c0 + 3, r1: r0 + 3, d: [dcol, r0 + 1, dcol, r0 + 2] }); if (!fin) roomIdx[ch] = i; }); }
+ROOMS.forEach(R => { fillG(R.id, R.c0, R.r0, R.c1, R.r1); fillG(R.id, ...R.d); for (let r = R.d[1]; r <= R.d[3]; r++) for (let c = R.d[0]; c <= R.d[2]; c++) doorSet.add(r + ',' + c); });
+const reg = ch => ch, isWalk = (r, c) => r >= 0 && c >= 0 && r < MH && c < MW && G[r][c] !== '.', isDoor = (r, c) => doorSet.has(r + ',' + c);
+const isOpen = (r1, c1, r2, c2) => { if (!isWalk(r1, c1) || !isWalk(r2, c2)) return false; const a = G[r1][c1], b = G[r2][c2];
+  return a === b || (isDoor(r1, c1) && b === 'P') || (isDoor(r2, c2) && a === 'P') || (a === 'S' && b === 'P') || (a === 'P' && b === 'S'); };
+const cx = c => (c - 6.5) * CS, cz = r => (r - 17.5) * CS, cellOf = (x, z) => [Math.round(z / CS + 17.5), Math.round(x / CS + 6.5)];
+scene.add(new THREE.HemisphereLight(0xffe4cc, 0x4a3050, 1.25));
+const sun = new THREE.DirectionalLight(0xffe8d0, .7); sun.position.set(6, 14, 10); scene.add(sun);
+const PAL = [[0x5f6f8a, 0x4a3426], [0x8a5a4a, 0x5a3a28], [0x8a5070, 0x4e3226], [0x6a5090, 0x4a3426], [0x4f7a7a, 0x4a3426], [0x5f7a4f, 0x4a3426], [0x7a6a8a, 0x4a3426], [0xb0607a, 0x5a3a28], [0x9a5a4a, 0x4a3426]], SPEC = { S: [0x8f7f98, 0xd8cfc4], P: [0x6a4a72, 0x7a1f35], H: [0x9a4a6a, 0x5a2a3a] };
+const themeOf = ch => SPEC[ch] || PAL[(roomIdx[ch] || 0) % PAL.length];
+function tiles(c1, kind) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), base = new THREE.Color(c1);
+  if (kind === 'carpet') { x.fillStyle = '#' + base.getHexString(); x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(255,210,150,.08)'; for (let i = 0; i < 128; i += 16) for (let k = 0; k < 128; k += 16) if ((i + k) % 32 === 0) x.fillRect(i + 5, k + 5, 6, 6); }
+  else if (kind === 'marble') { for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) { x.fillStyle = (i + k) % 2 ? '#' + base.clone().multiplyScalar(.62).getHexString() : '#' + base.getHexString(); x.fillRect(i * 64, k * 64, 64, 64); } }
+  else for (let i = 0; i < 4; i++) { x.fillStyle = '#' + base.clone().multiplyScalar(.85 + (i % 3) * .08).getHexString(); x.fillRect(0, i * 32, 128, 32); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, i * 32, 128, 2); x.fillRect((i * 53) % 128, i * 32, 2, 32); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const plaqueTex = txt => { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#2a1d16'; x.fillRect(0, 0, 1024, 128); x.strokeStyle = '#d2a553'; x.lineWidth = 6; x.strokeRect(6, 6, 1012, 116);
+  x.fillStyle = '#f3d79a'; let fs = 64; do { x.font = 'italic 500 ' + fs + 'px "Cormorant Garamond", Georgia, serif'; fs -= 2; } while (x.measureText(txt).width > 940 && fs > 24); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 512, 66); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const gold = new THREE.MeshStandardMaterial({ color: 0xd2a553, metalness: .85, roughness: .32 }), woodCap = new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: .6 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x150f1c, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.03, -30); scene.add(ground);
+{ const floors = {}, walls = {}, caps = { gold: [], wood: [] };
+  const put = (bag, key, geo) => (bag[key] = bag[key] || []).push(geo);
+  for (let r = 0; r < MH; r++) for (let c = 0; c < MW; c++) { if (!isWalk(r, c)) continue; const R = reg(G[r][c]);
+    const f = new THREE.PlaneGeometry(CS, CS); f.rotateX(-Math.PI / 2); f.translate(cx(c), 0, cz(r)); put(floors, R, f);
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => { const r2 = r + dr, c2 = c + dc; if (isOpen(r, c, r2, c2)) return; const other = isWalk(r2, c2); if (other && (dr < 0 || dc < 0)) return;
+      let h, geo, cap;
+      if (dc === 0) { const north = dr < 0 ? [r2, c2] : [r, c], south = dr < 0 ? [r, c] : [r2, c2];
+        h = !isWalk(...north) ? WALLH : LOWH; geo = new THREE.BoxGeometry(CS + .2, h, .2); geo.translate(cx(c), h / 2, cz(r) + dr * CS / 2); cap = new THREE.BoxGeometry(CS + .24, .12, .3); cap.translate(cx(c), h + .06, cz(r) + dr * CS / 2); }
+      else { h = other ? LOWH : SIDEH; geo = new THREE.BoxGeometry(.2, h, CS + .2); geo.translate(cx(c) + dc * CS / 2, h / 2, cz(r)); cap = new THREE.BoxGeometry(.3, .12, CS + .24); cap.translate(cx(c) + dc * CS / 2, h + .06, cz(r)); }
+      put(walls, R, geo); caps[h === LOWH ? 'wood' : 'gold'].push(cap); }); }
+  Object.entries(floors).forEach(([R, list]) => { const kind = R === 'P' ? 'carpet' : R === 'S' || R === 'H' ? 'marble' : 'wood'; scene.add(new THREE.Mesh(BGU.mergeGeometries(list), new THREE.MeshStandardMaterial({ map: tiles(themeOf(R)[1], kind), roughness: kind === 'marble' ? .25 : .7, metalness: kind === 'marble' ? .15 : .05 }))); });
+  Object.entries(walls).forEach(([R, list]) => scene.add(new THREE.Mesh(BGU.mergeGeometries(list), new THREE.MeshStandardMaterial({ color: themeOf(R)[0], roughness: .9 }))));
+  scene.add(new THREE.Mesh(BGU.mergeGeometries(caps.gold), gold)); if (caps.wood.length) scene.add(new THREE.Mesh(BGU.mergeGeometries(caps.wood), woodCap)); }
+// plants in every corner of the path and the hall, little wall lamps along the path
+const plantM = new THREE.MeshStandardMaterial({ color: 0x2f6a3a, roughness: .9 }), potM = new THREE.MeshStandardMaterial({ color: 0xe3dbcf, roughness: .7 });
+const plant = (x, z) => { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.3, .24, .55, 14), potM); pot.position.set(x, .28, z); scene.add(pot); for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), plantM); l.position.set(x + rand(-.22, .22), .85 + rand(0, .6), z + rand(-.22, .22)); l.scale.y = 1.4; scene.add(l); } };
+for (let r = 0; r < MH; r++) for (let c = 0; c < MW; c++) { if (G[r][c] !== 'P' && G[r][c] !== 'S') continue;
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([dr, dc]) => { if (!isWalk(r + dr, c) && !isWalk(r, c + dc)) plant(cx(c) + dc * (CS / 2 - .55), cz(r) + dr * (CS / 2 - .55)); });
+  if (G[r][c] === 'P' && !isWalk(r - 1, c) && c % 3 === 0) { const sc = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffcf8f, ...ADD, opacity: .8 })); sc.scale.setScalar(1.3); sc.position.set(cx(c), 3.4, cz(r) - CS / 2 + .25); scene.add(sc);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(.3, .4, .2), gold); br.position.set(cx(c), 3.3, cz(r) - CS / 2 + .15); scene.add(br); } }
+const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaqueTex(DATA.museumTitle || 'The museum of our best moments'), transparent: true })); title.scale.set(3.8, .48, 1); title.position.set(0, 4.35, cz(16) - CS / 2 + .35); scene.add(title);
+const lobbyL = new THREE.PointLight(0xffe0c0, 16, 12, 1.3); lobbyL.position.set(0, 4, 0); scene.add(lobbyL);
+/* ---------- the frames ---------- */
+function drawEmpty(g, w, h) { const gr = g.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, h * .78); gr.addColorStop(0, '#f4eee1'); gr.addColorStop(1, '#d8ccb5'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(120,95,60,.22)'; g.lineWidth = 3; g.strokeRect(38, 38, w - 76, h - 76); }
+const FW = 3.0, FH = 3.6, frames = [];
+function artTexture(m) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 800; const g = c.getContext('2d'); drawEmpty(g, 640, 800); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (m.img) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const k = Math.max(640 / im.width, 800 / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (640 - w) / 2, (800 - h) / 2, w, h); t.needsUpdate = true; }; im.onerror = () => {}; im.src = m.img; }   // a real photo, cropped to fit the frame
+  return t; }
+const roomInfo = {}, ropeM = new THREE.MeshStandardMaterial({ color: 0x9b1c2a, roughness: .6 });
+ROOMS.forEach(R => { const xc = (cx(R.c0) + cx(R.c1)) / 2, zN = cz(R.r0) - CS / 2, zc = (cz(R.r0) + cz(R.r1)) / 2; roomInfo[R.id] = { xc, zN, zc };
+  const pl = new THREE.PointLight(R.final ? 0xff8fb0 : 0xffd9b0, 18, 12, 1.3); pl.position.set(xc, 3.9, zc); scene.add(pl);
+  // the doorway: gold posts, a lintel, and the room's name above it
+  const cells = []; for (let r = R.d[1]; r <= R.d[3]; r++) for (let c = R.d[0]; c <= R.d[2]; c++) cells.push([r, c]);
+  let dr = 0, dc = 0; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => { if (G[cells[0][0] + a] && G[cells[0][0] + a][cells[0][1] + b] === 'P') { dr = a; dc = b; } });
+  const ex = cells.reduce((s, [, c]) => s + cx(c), 0) / cells.length + dc * CS / 2, ez = cells.reduce((s, [r]) => s + cz(r), 0) / cells.length + dr * CS / 2, half = cells.length * CS / 2, ph = dc ? SIDEH + .3 : WALLH + .2;
+  [-1, 1].forEach(sd => { const post = new THREE.Mesh(new THREE.BoxGeometry(.26, ph, .26), gold); post.position.set(ex + (dc ? 0 : sd * half), ph / 2, ez + (dc ? sd * half : 0)); scene.add(post); });
+  const lin = new THREE.Mesh(new THREE.BoxGeometry(dc ? .3 : half * 2 + .3, .22, dc ? half * 2 + .3 : .3), gold); lin.position.set(ex, ph, ez); scene.add(lin);
+  const name = R.final ? 'The last room' : 'Room ' + (R.idx + 1) + ' · ' + MOMENTS[R.idx].title;
+  const pq = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaqueTex(name), transparent: true })); pq.scale.set(3, .38, 1); pq.position.set(ex + dc * .5, ph + .55, ez + dr * .5); scene.add(pq);
+  if (R.final) return;
+  const m = MOMENTS[R.idx], grp = new THREE.Group(); grp.position.set(xc, 2.55, zN + .14); scene.add(grp);
+  grp.add(new THREE.Mesh(new THREE.BoxGeometry(FW + .45, FH + .45, .14), gold));
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshBasicMaterial({ map: artTexture(m) })); pic.position.z = .08; grp.add(pic);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, .08, .22), gold); lamp.position.set(0, FH / 2 + .45, .22); grp.add(lamp);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffd6a0, ...ADD, opacity: .45 })); glow.scale.setScalar(3); glow.position.set(0, FH / 2 + .3, .3); grp.add(glow);
+  // a velvet rope in front of the painting, and a bench to sit and look
+  [-1, 1].forEach(sd => { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, 1, 10), gold); post.position.set(xc + sd * 1.7, .5, zN + 1.5); scene.add(post); const kn = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), gold); kn.position.set(xc + sd * 1.7, 1.03, zN + 1.5); scene.add(kn); });
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(xc - 1.7, .95, zN + 1.5), V3(xc, .68, zN + 1.56), V3(xc + 1.7, .95, zN + 1.5)]), 24, .04, 6), ropeM));
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(2.6, .45, .7), new THREE.MeshStandardMaterial({ color: 0x241a2c, roughness: .6 })); bench.position.set(xc, .24, zN + 4.4); scene.add(bench);
+  frames.push({ id: R.id, pic }); });
+// the last room: a big heart on the wall
+const hp = t => [16 * Math.pow(Math.sin(t), 3), 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)];
+const heartShape = new THREE.Shape(); for (let i = 0; i <= 120; i++) { const [x, y] = hp(i / 120 * Math.PI * 2); i ? heartShape.lineTo(x * .1, y * .1) : heartShape.moveTo(x * .1, y * .1); }
+const heart = new THREE.Mesh(new THREE.ExtrudeGeometry(heartShape, { depth: .5, bevelEnabled: true, bevelSize: .08, bevelThickness: .1, bevelSegments: 4, curveSegments: 12 }), new THREE.MeshStandardMaterial({ color: 0xff5b84, emissive: 0xff2d63, emissiveIntensity: .55, roughness: .25, metalness: .3 }));
+heart.geometry.translate(0, 0, -.25); heart.position.set(roomInfo.H.xc, 2.6, roomInfo.H.zN + 1); scene.add(heart);
+const hGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xff7aa0, ...ADD, opacity: .75 })); hGlow.scale.setScalar(8); hGlow.position.copy(heart.position); hGlow.position.z += .5; scene.add(hGlow);
+/* dust in the light */
+const DN = 420, dp = new Float32Array(DN * 3); for (let i = 0; i < DN; i++) dp.set([rand(cx(0), cx(MW - 1)), rand(.2, 4.6), rand(cz(0), cz(MH - 1))], i * 3);
+const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); const dust = new THREE.Points(dg, new THREE.PointsMaterial({ map: dotTex, size: .05, color: 0xffe6c4, ...ADD, opacity: .7 })); dust.frustumCulled = false; scene.add(dust);
+const warm = new THREE.PointLight(0xffd0a0, 8, 12, 1.5); scene.add(warm);
+
+const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .7, .8); composer.addPass(bloom); composer.addPass(new OutputPass());
+function resize() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 60 : 48; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+/* ---------- soft music ---------- */
+let ac, mg, mf, nextBar = 0, barI = 0;
+const CH = [[174.61, 220, 261.63, 329.63], [164.81, 196, 246.94, 293.66], [146.83, 174.61, 220, 261.63], [130.81, 164.81, 196, 246.94]], MEL = [[659.25, 0, 523.25, 587.33], [587.33, 0, 493.88, 440], [523.25, 440, 0, 392], [493.88, 0, 523.25, 587.33]];
+function note(f, t, d, v) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; o.detune.value = (Math.random() - .5) * 6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(mf); o.start(t); o.stop(t + d + .05); }
+function initAudio() { try { ac = new (window.AudioContext || window.webkitAudioContext)(); const m = ac.createGain(); m.gain.value = .9; m.connect(ac.destination);
+    mf = ac.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 2200; mg = ac.createGain(); mg.gain.value = .0; mf.connect(mg).connect(m);
+    const rv = ac.createConvolver(), ir = ac.createBuffer(2, ac.sampleRate * 2.6, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+    rv.buffer = ir; const rg = ac.createGain(); rg.gain.value = .22; mf.connect(rv).connect(rg).connect(mg); mg.gain.setTargetAtTime(1, ac.currentTime, 1.5); nextBar = ac.currentTime + .3; } catch (e) { ac = null; } playSong(); }
+/* ---------- the song (the file next to this page): starts at 0:08, and each time it ends, it starts again at 0:08 ---------- */
+const SONG_FILE = 'Justin Timberlake - Mirrors (Piano Cover) by LittleTranscriber.mp3', SONG_FROM = 8;
+const song = new Audio(encodeURI(SONG_FILE)); song.preload = 'auto'; song.volume = .85;
+let ownSong = null, songTrying = false;
+song.addEventListener('loadedmetadata', () => { if (song.currentTime < SONG_FROM) song.currentTime = SONG_FROM; });
+song.addEventListener('ended', () => { song.currentTime = SONG_FROM; song.play().catch(() => {}); });
+function playSong() { songTrying = true;                              // called from the click, so phones allow it
+  try { song.currentTime = SONG_FROM; } catch (e) {}
+  song.play().then(() => { ownSong = song; songTrying = false; if (window.Tone && toneOn) Tone.Transport.stop(); })
+    .catch(() => { songTrying = false; startTone(); }); }            // the file is missing: the piano plays instead
+// an original slow 12/8 love groove (a triplet sway, warm keys, soft strings), in the spirit of a romantic R&B ballad
+const BPM = 77, BEAT = 60 / BPM, TRIP = BEAT / 3;
+const GCH = [[138.59, 174.61, 207.65, 261.63, 311.13], [130.81, 155.56, 196, 233.08, 293.66], [116.54, 138.59, 174.61, 207.65, 261.63], [155.56, 207.65, 233.08, 277.18, 311.13]];
+const ROOT = [69.30, 65.41, 58.27, 77.78], ARP = [0, 2, 3, 4, 3, 2, 1, 2, 3, 4, 3, 2];
+function noiseHit(t, freq, v, d, type) { const n = ac.createBufferSource(), b = ac.createBuffer(1, Math.floor(ac.sampleRate * d), ac.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 4);
+  n.buffer = b; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = .9; const g = ac.createGain(); g.gain.value = v; n.connect(f).connect(g).connect(mf); n.start(t); }
+function kick(t) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(42, t + .2); g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.0001, t + .38); o.connect(g).connect(mf); o.start(t); o.stop(t + .42); }
+function pad(f, t, d, v) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; o.detune.value = (Math.random() - .5) * 8; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .7); g.gain.setValueAtTime(v, t + d - .6); g.gain.linearRampToValueAtTime(.0001, t + d + .4); o.connect(g).connect(mf); o.start(t); o.stop(t + d + .5); }
+function synthMusic() { if (!ac || ownSong || ac.currentTime + .25 < nextBar) return; const t = nextBar, L = BEAT * 4, c = GCH[barI % 4], r = ROOT[barI % 4];
+  c.slice(0, 4).forEach((f, i) => { note(f, t + i * .015, BEAT * 1.9, .038); note(f, t + BEAT + TRIP * 2 + i * .01, BEAT * 1.2, .026); });   // keys: on 1, and a soft push on the last triplet of beat 2
+  c.forEach(f => pad(f * 2, t, L, .007));                                                                                                // soft strings
+  note(r, t, BEAT * 1.4, .15); note(r, t + BEAT * 2, BEAT * .9, .12); note(r * 1.5, t + BEAT * 2 + TRIP * 2, BEAT * .6, .08);          // bass
+  kick(t); kick(t + BEAT * 2); noiseHit(t + BEAT, 2000, .085, .18, 'bandpass'); noiseHit(t + BEAT * 3, 2000, .085, .18, 'bandpass');    // kick on 1 and 3, snap on 2 and 4
+  ARP.forEach((n, k) => note(c[n] * 2, t + k * TRIP + .008, .55, .017 - (k % 3 ? .004 : 0)));                                         // the triplet pluck: the 12/8 sway
+  barI++; nextBar += L; }
+/* ---------- a real grand piano (Tone.js + the Salamander Grand Piano samples): an original slow 12/8 love ballad ---------- */
+let toneOn = false, toneStarted = false;
+function startTone() {
+  const T = window.Tone; if (!T || ownSong) return;
+  try {
+    T.start().catch(() => {});
+    const master = new T.Volume(-4).toDestination();
+    const verb = new T.Reverb({ decay: 4, preDelay: .02, wet: .32 }).connect(master);
+    const piano = new T.Sampler({ urls: { C2: 'C2.mp3', 'D#2': 'Ds2.mp3', 'F#2': 'Fs2.mp3', A2: 'A2.mp3', C3: 'C3.mp3', 'D#3': 'Ds3.mp3', 'F#3': 'Fs3.mp3', A3: 'A3.mp3', C4: 'C4.mp3', 'D#4': 'Ds4.mp3', 'F#4': 'Fs4.mp3', A4: 'A4.mp3', C5: 'C5.mp3', 'D#5': 'Ds5.mp3', 'F#5': 'Fs5.mp3', A5: 'A5.mp3', C6: 'C6.mp3' },
+      baseUrl: 'https://tonejs.github.io/audio/salamander/', release: 1.6 }).connect(verb);
+    const strings = new T.PolySynth(T.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 1.2, decay: .5, sustain: .8, release: 2.2 }, volume: -26 }).connect(verb);
+    const kickS = new T.MembraneSynth({ pitchDecay: .06, octaves: 4, envelope: { attack: .002, decay: .35, sustain: 0, release: .1 }, volume: -18 }).connect(master);
+    const snapF = new T.Filter(2200, 'bandpass').connect(verb), snap = new T.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: .002, decay: .13, sustain: 0 }, volume: -30 }).connect(snapF);
+    const PB = 60 / 72, PT = PB / 3, PBAR = PB * 4;               // 12/8, dotted quarter = 72: a slow sway in triplets
+    const SONG = [
+      { lh: ['Db2', 'Ab2'], rh: ['F3', 'Ab3', 'C4', 'Eb4'], pad: ['F4', 'Ab4', 'C5'], mel: [['Ab4', 0, 3], ['C5', 3, 3], ['Eb5', 6, 4], ['Db5', 10, 2]] },
+      { lh: ['C2', 'G2'], rh: ['Eb3', 'G3', 'Bb3', 'D4'], pad: ['Eb4', 'G4', 'Bb4'], mel: [['C5', 0, 3], ['Bb4', 3, 3], ['G4', 6, 6]] },
+      { lh: ['Bb1', 'F2'], rh: ['Db3', 'F3', 'Ab3', 'C4'], pad: ['Db4', 'F4', 'Ab4'], mel: [['F4', 0, 3], ['Ab4', 3, 3], ['C5', 6, 3], ['Bb4', 9, 3]] },
+      { lh: ['Eb2', 'Bb2'], rh: ['Ab3', 'Bb3', 'Db4', 'Eb4'], pad: ['Ab4', 'Bb4', 'Eb5'], mel: [['Ab4', 0, 6], ['G4', 6, 6]] } ];
+    const RH = [[0, [0, 1, 2]], [1, [3]], [2, [2]], [3, [1]], [4, [2]], [5, [3]], [6, [0, 1, 2]], [7, [3]], [8, [2]], [9, [1]], [10, [2]], [11, [3]]];
+    const hum = () => Math.random() * .014;                         // a human touch: notes never land exactly on the grid
+    let bar = 0;
+    T.Transport.scheduleRepeat(time => { const s = SONG[bar % 4], sing = Math.floor(bar / 4) % 2 === 1;
+      piano.triggerAttackRelease(s.lh[0], PB * 1.8, time, .55); piano.triggerAttackRelease(s.lh[1], PB * .9, time + PT * 4 + hum(), .34);
+      piano.triggerAttackRelease(s.lh[0], PB * 1.6, time + PB * 2 + hum(), .45); piano.triggerAttackRelease(s.lh[1], PB * .9, time + PB * 2 + PT * 4 + hum(), .3);
+      RH.forEach(([k, idx]) => idx.forEach(i => piano.triggerAttackRelease(s.rh[i], PT * (idx.length > 1 ? 2.6 : 1.6), time + k * PT + hum(), (idx.length > 1 ? .3 : .24) + Math.random() * .06)));
+      if (sing) s.mel.forEach(([n, at, len]) => piano.triggerAttackRelease(n, PT * len * .95, time + at * PT + hum(), .62));   // every other round, a melody on top
+      strings.triggerAttackRelease(s.pad, PBAR * .98, time, .3);
+      kickS.triggerAttackRelease('C1', '8n', time); kickS.triggerAttackRelease('C1', '8n', time + PB * 2);
+      snap.triggerAttackRelease('16n', time + PB); snap.triggerAttackRelease('16n', time + PB * 3);
+      bar++; }, PBAR, 0);
+    toneOn = true;                                                  // silence while the piano loads (a second or two)
+    T.loaded().then(() => { if (!ownSong) { T.Transport.start('+0.15'); toneStarted = true; } });
+    setTimeout(() => { if (!toneStarted) toneOn = false; }, 9000);   // samples blocked? fall back to the built-in music
+  } catch (e) { toneOn = false; }
+}
+function music() { if (!toneOn && !songTrying && !ownSong) synthMusic(); }
+function chime() { if (!ac) return; const t = ac.currentTime; [784, 1046].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + i * .08); g.gain.linearRampToValueAtTime(.04, t + i * .08 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .08 + 1.6); o.connect(g).connect(ac.destination); o.start(t + i * .08); o.stop(t + 2); }); }
+
+const U = .043;
+function person(who, headRow, legRow, armTop) {
+  const sprite = bake(who).idle, w = sprite.width, h = sprite.feet;
+  const d = sprite.getContext('2d').getImageData(0, 0, w, h).data;
+  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 128;
+  const depth = (x, y) => { if (!solid(x, y)) return 0; let e = 7; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (!solid(x + i, y + j)) e = Math.min(e, Math.hypot(i, j));
+    const k = Math.min(e, 6) / 6; return Math.max(1, Math.round(Math.sqrt(k * (2 - k)) * (y < headRow ? 6 : y < legRow ? 5 : 3))); };
+  const dp = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) dp[y * w + x] = depth(x, y);
+  const at = (x, y) => solid(x, y) ? dp[y * w + x] : 0;
+  const parts = { head: [], torso: [], armL: [], armR: [], legL: [], legR: [] };
+  // the back is not the front: hair behind the head, and plain clothes (the main colour of each row, no buttons, no pockets)
+  const rowMode = []; for (let y = 0; y < h; y++) { const cnt = {}; let best = null, bn = 0; for (let x = 0; x < w; x++) { if (!solid(x, y)) continue; const i = (y * w + x) * 4, k = d[i] + ',' + d[i + 1] + ',' + d[i + 2]; cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > bn) { bn = cnt[k]; best = k; } }
+    rowMode[y] = best ? (([a, b, c]) => new THREE.Color().setRGB(a / 255, b / 255, c / 255, THREE.SRGBColorSpace))(best.split(',').map(Number)) : C(0); }
+  // Ayman: a fade at the back, like the front — dark on top, thinning to skin above the neck
+  const pxc = (x, y) => { const i = (y * w + x) * 4; return new THREE.Color().setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); };
+  const backHead = (x, y) => { if (who === 'girl') return C(0x7b1b2e).multiplyScalar(.8);
+    if (y <= 26) { const ry = 9 + ((y - 9) % 5 + 5) % 5, i = (ry * w + x) * 4; return solid(x, ry) && d[i] + d[i + 1] + d[i + 2] < 150 ? pxc(x, ry) : pxc(24, 10); }
+    if (y === 27) return pxc(15, 14);
+    if (y === 28) return pxc(15, 16);
+    if (y === 29) return pxc(15, 16).lerp(pxc(16, 24).multiplyScalar(.72), .5);
+    return pxc(16, 24).multiplyScalar(.72); };
+  const hairBack = who === 'girl' ? C(0x7b1b2e) : (() => { const i = (10 * w + 24) * 4; return new THREE.Color().setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); })();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const z0 = at(x, y); if (!z0) continue;
+    const i = (y * w + x) * 4, front = new THREE.Color().setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace);
+    const side = (who === 'girl' && y < headRow ? C(0x7b1b2e) : front.clone()).multiplyScalar(.8);
+    const inner = Math.min(at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1));
+    const part = y < headRow ? 'head' : y < legRow ? (y >= armTop && x <= 17 ? 'armL' : y >= armTop && x >= 32 ? 'armR' : 'torso') : (x < w / 2 ? 'legL' : 'legR');
+    const HS = HANDS[who]; if (y >= HS.row && y < legRow && ((part === 'armL' && x >= HS.L[0] && x <= HS.L[1]) || (part === 'armR' && x >= HS.R[0] && x <= HS.R[1]))) continue;   // flat sprite hands → sculpted hands
+    for (let z = -z0; z <= z0; z++) if (Math.abs(z) >= Math.min(z0, inner)) parts[part].push({ x: (x - w / 2 + .5) * U, y: (legRow - y) * U, z: z * U, c: z === z0 ? front : z < 0 ? (y < headRow ? backHead(x, y) : rowMode[y].clone().multiplyScalar(.8)) : side, h: (h - y) / (h - 8), sx: x, sy: y, front: z === z0 });
+  }
+  (who === 'boy' ? [[23, 25], [24, 25], [23, 24], [24, 24]] : [[25, 25], [25, 24]]).forEach(([x, y]) => { const i = (y * w + x) * 4;
+    parts.head.push({ x: (x - w / 2 + .5) * U, y: (legRow - y) * U, z: (at(x, y) + 1) * U, c: new THREE.Color().setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace), h: (h - y) / (h - 8), sx: x, sy: y, front: false }); });
+  const geo = new THREE.BoxGeometry(U * 1.03, U * 1.03, U * 1.03), m = new THREE.MeshStandardMaterial({ roughness: .75 }), meshes = [];
+  const make = (list, offX, offY) => { const im = new THREE.InstancedMesh(geo, m, list.length), o = new THREE.Object3D(); list.forEach((v, i) => { o.position.set(v.x - offX, v.y - offY, v.z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, v.c); }); im.castShadow = true; im.frustumCulled = false; meshes.push({ im, list }); return im; };
+  const neck = (legRow - headRow) * U, shY = (legRow - armTop - 1) * U, shL = (16 - w / 2 + .5) * U, shR = (33 - w / 2 + .5) * U;
+  const G = () => new THREE.Group();
+  const root = G(), hip = G(), upper = G(), head = G(), armL = G(), armR = G(), legL = G(), legR = G(), handL = G(), handR = G();
+  head.position.y = neck; head.add(make(parts.head, 0, neck));
+  armL.position.set(shL, shY, 0); armL.add(make(parts.armL, shL, shY));
+  armR.position.set(shR, shY, 0); armR.add(make(parts.armR, shR, shY));
+  /* sculpted hands, in finer voxels: palm, four fingers, thumb, little nails */
+  { const HS = HANDS[who], i0 = (HS.skin[1] * w + HS.skin[0]) * 4, skin = new THREE.Color().setRGB(d[i0] / 255, d[i0 + 1] / 255, d[i0 + 2] / 255, THREE.SRGBColorSpace);
+    const hTop = (h - HS.row) / (h - 8);
+    const build = grp => grp.add(make(cleanHand(skin, hTop), 0, 0));
+    const wy = (legRow - HS.row + .5) * U - shY;
+    handL.position.set((HS.lc - w / 2 + .5) * U - shL, wy, 0); build(handL); armL.add(handL);
+    handR.position.set((HS.rc - w / 2 + .5) * U - shR, wy, 0); build(handR); armR.add(handR); }
+  upper.add(make(parts.torso, 0, 0), head, armL, armR);
+  legL.add(make(parts.legL, 0, 0)); legR.add(make(parts.legR, 0, 0));
+  hip.add(upper, legL, legR); root.add(hip); scene.add(root); hip.scale.set(1.05, 1, 1.1);
+  const standY = (h - legRow) * U, sitY = .2;
+  const ice = C(0x9fd4ff), tmp = new THREE.Color(); let lastFrost = -1, lastCold = -1;
+  // the face: front voxels addressable by their sprite pixel
+  const frontMap = new Map(); Object.values(parts).forEach(l => l.forEach(v => { if (v.front) frontMap.set(v.sx + ',' + v.sy, v); }));
+  const pix = (x, y) => { const i = (y * w + x) * 4; return new THREE.Color().setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); };
+  let ovr = new Map(), faceKey = '', dirty = true;
+  const headLocal = (x, y, z) => new THREE.Vector3((x - w / 2 + .5) * U, (headRow - y) * U, z * U);
+  return { root, hip, upper, head, armL, armR, handL, handR, legL, legR, neck, headLocal, nb: 1 + Math.random() * 2, bu: 0,
+    setFace(f) { const k = f.mood + (f.blink ? 1 : 0) + Math.round((f.blush || 0) * 10); if (k === faceKey) return; faceKey = k; ovr = new Map();
+      FACES[who](f, (x, y, c) => { const v = frontMap.get(x + ',' + y); if (v) ovr.set(v, c); }, pix); dirty = true; },
+    // sit: 0 standing .. 1 seated; step: walk phase; swing: how much he/she is walking
+    pose(sitK, step, swing) {
+      const s = Math.sin(step), base = -Math.PI / 2 * .96 * sitK;
+      hip.position.y = lerp(standY, sitY, sitK) + Math.abs(Math.cos(step)) * .04 * swing;
+      legL.rotation.x = base + s * .6 * swing; legR.rotation.x = base - s * .6 * swing;
+      armL.rotation.x = -s * .5 * swing; armR.rotation.x = s * .5 * swing;
+      armL.rotation.z = -.05 * swing; armR.rotation.z = .05 * swing;
+      hip.rotation.y = s * .08 * swing; upper.rotation.y = -s * .12 * swing;
+    },
+    // frost climbs from the feet; colour drains with the cold
+    paint(frost, cold) { if (!dirty && Math.abs(frost - lastFrost) < .004 && Math.abs(cold - lastCold) < .01) return; lastFrost = frost; lastCold = cold; dirty = false;
+      meshes.forEach(({ im, list }) => { list.forEach((v, i) => { tmp.copy(ovr.get(v) || v.c); const g = tmp.r * .3 + tmp.g * .55 + tmp.b * .15; tmp.lerp(new THREE.Color(g * .8, g * .9, g * 1.15), cold * .55);
+        const f = clamp((frost * 1.05 - v.h) * 4, 0, 1); if (f > 0) tmp.lerp(ice, f * .62); im.setColorAt(i, tmp); }); im.instanceColor.needsUpdate = true; }); } };
+}
+const HANDS = { boy: { row: 51, L: [15, 17], R: [32, 35], lc: 16.5, rc: 32.5, skin: [16, 51] }, girl: { row: 50, L: [13, 17], R: [32, 36], lc: 15.5, rc: 33.5, skin: [14, 50] } };
+// a clean little hand, like the sprites: 2 wide, 2 tall, 3 deep, softly shaded, the bottom a bit rounder
+function cleanHand(skin, hTop) { const out = [];
+  for (let r = 0; r < 2; r++) for (const dx of [-.5, .5]) for (const dz of [-1, 0, 1]) { if (r === 1 && dz !== 0 && dx === (dz > 0 ? .5 : -.5) && false) continue;
+    const k = (dz === 1 ? 1.02 : dz === 0 ? .95 : .86) * (r === 1 ? .96 : 1);
+    out.push({ x: dx * U, y: -(r + .5) * U, z: dz * U * (r === 1 ? .8 : 1), c: skin.clone().multiplyScalar(k), h: hTop - r * .01, sx: -1, sy: -1, front: false }); }
+  return out; }
+const PINK = C(0xff5f86);
+const FACES = {
+  girl(f, set, pix) {
+    const skin = pix(24, 20), lip = pix(24, 27);
+    if (f.blink) for (const x of [19, 20, 21, 22, 27, 28, 29, 30]) { set(x, 22, skin); set(x, 23, skin); }
+    for (let x = 21; x <= 28; x++) { set(x, 27, skin); set(x, 28, skin); }
+    const m = f.mood === 'smile' ? [[27, 22, 27], [28, 23, 26]] : f.mood === 'laugh' ? [[27, 21, 28], [28, 22, 27]] : f.mood === 'sad' ? [[27, 23, 26], [28, 22, 22], [28, 27, 27]] : [[27, 23, 26]];
+    m.forEach(([y, a, b]) => { for (let x = a; x <= b; x++) set(x, y, lip); });
+    const k = pix(19, 25).lerp(PINK, clamp(f.blush || 0, 0, 1) * .75);
+    [[19, 25], [20, 25], [29, 25], [30, 25], [20, 26], [29, 26]].forEach(([x, y]) => set(x, y, k));
+    if ((f.blush || 0) > .6) [[18, 25], [31, 25], [19, 26], [30, 26]].forEach(([x, y]) => set(x, y, pix(18, 25).lerp(PINK, .35)));
+  },
+  boy(f, set, pix) {
+    const skin = pix(24, 16), dark = pix(20, 21), beard = pix(17, 29), lip = pix(24, 29);
+    if (f.blink) for (const x of [19, 20, 21, 22, 27, 28, 29, 30]) { set(x, 21, skin); set(x, 22, dark); }
+    for (let x = 21; x <= 28; x++) { set(x, 28, beard); set(x, 29, beard); set(x, 30, beard); }
+    const m = f.mood === 'smile' ? [[29, 22, 27], [28, 21, 21], [28, 28, 28]] : f.mood === 'laugh' ? [[29, 21, 28], [30, 22, 27]] : f.mood === 'sad' ? [[29, 23, 26], [30, 22, 22], [30, 27, 27]] : [[29, 22, 27]];
+    m.forEach(([y, a, b]) => { for (let x = a; x <= b; x++) set(x, y, lip); });
+  }
+};
+
+/* ---------- the two of them ---------- */
+const him = person('boy', 36, 53, 39), her = person('girl', 33, 55, 37), CH2 = { ayman: him, hidaya: her };
+const blob = () => { const m = new THREE.Mesh(new THREE.CircleGeometry(.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .02; scene.add(m); return m; };
+const blobs = { ayman: blob(), hidaya: blob() };
+const st = { ayman: { x: -1.2, z: .8, yaw: Math.PI, step: 0, walk: 0, tx: -1.2, tz: .8, tyaw: Math.PI, moving: 0 }, hidaya: { x: 1.2, z: .8, yaw: Math.PI, step: 0, walk: 0, tx: 1.2, tz: .8, tyaw: Math.PI, moving: 0 } };
+let snapCam = true;
+const nameTag = (txt, col) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.font = 'italic 500 40px "Cormorant Garamond", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 8; x.fillStyle = col; x.fillText(txt, 128, 34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); sp.scale.set(1.3, .32, 1); sp.position.y = 2.95; return sp; };
+him.root.add(nameTag('Ayman', '#cfe6ff')); her.root.add(nameTag('Hidaya', '#ffd0dc'));
+const heartTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ff6f91'; x.translate(32, 30); x.scale(1.6, 1.6); x.beginPath(); x.moveTo(0, 12); x.bezierCurveTo(-18, -2, -10, -18, 0, -7); x.bezierCurveTo(10, -18, 18, -2, 0, 12); x.fill(); return new THREE.CanvasTexture(c); })();
+const lilHearts = Array.from({ length: 10 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, opacity: 0 })); sp.userData.life = 0; scene.add(sp); return sp; }); let heartAt = 0;
+const walkable = (x, z, from) => { const [r, c] = cellOf(x, z); if (!isWalk(r, c)) return false;
+  if (r !== from[0] || c !== from[1]) { if (Math.abs(r - from[0]) + Math.abs(c - from[1]) > 1) { if (!((isOpen(from[0], from[1], r, from[1]) && isOpen(r, from[1], r, c)) || (isOpen(from[0], from[1], from[0], c) && isOpen(from[0], c, r, c)))) return false; } else if (!isOpen(from[0], from[1], r, c)) return false; }
+  for (const [ox, oz] of [[.38, 0], [-.38, 0], [0, .38], [0, -.38]]) { const [r2, c2] = cellOf(x + ox, z + oz); if ((r2 !== r || c2 !== c) && !isOpen(r, c, r2, c2)) return false; }
+  return true; };
+const Q = new URLSearchParams(location.search);
+let role = null, started = false, finalShown = false, curCard = -2;
+
+/* ---------- controls: arrows / WASD, and the arrow buttons ---------- */
+const keys = {};
+const KM = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (KM[e.code]) { keys[KM[e.code]] = 1; e.preventDefault(); } }); addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; });
+document.querySelectorAll('#pad button').forEach(b => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[b.dataset.k];
+  const on = e => { e.preventDefault(); keys[k] = 1; b.classList.add('act'); }, off = () => { keys[k] = 0; b.classList.remove('act'); };
+  b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, off)); b.addEventListener('contextmenu', e => e.preventDefault()); });
+addEventListener('blur', () => { keys.u = keys.d = keys.l = keys.r = 0; });
+
+/* ---------- playing together (peer to peer, through a free public signalling service) ---------- */
+let conn = null, room = Q.get('room'), lastSend = 0, hadPeer = false;
+const setNet = (t, copy) => { $('nt').textContent = t; $('cp2').hidden = !copy; };
+function startNet() {
+  if (!room) { if (role === 'ayman') { room = Math.random().toString(36).slice(2, 7); const u = new URL(location.href); u.searchParams.set('room', room); u.searchParams.set('me', 'ayman'); history.replaceState(null, '', u); } else { setNet('Ask Ayman for the link', false); $('net').classList.add('on'); return; } }
+  $('net').classList.add('on'); setNet('Connecting…', false);
+  const other = role === 'ayman' ? 'hidaya' : 'ayman', label = role === 'ayman' ? 'Hidaya' : 'Ayman';
+  $('cp2').hidden = role !== 'ayman'; $('cp2').onclick = () => { const u = new URL(location.href); u.searchParams.set('me', 'hidaya'); navigator.clipboard && navigator.clipboard.writeText(u.toString()); $('cp2').textContent = 'Copied'; setTimeout(() => $('cp2').textContent = 'Copy Hidaya\'s link', 1800); };
+  const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  sc.onerror = () => setNet('Offline · ' + label + ' can\'t join', false);
+  sc.onload = () => { const peer = new Peer('museum-' + room + '-' + role), otherId = 'museum-' + room + '-' + other; let trying = 0;
+    const attach = c => { conn = c; c.on('open', () => { hadPeer = true; setNet(label + ' is here', false); trying = 0; }); c.on('data', onData); c.on('close', () => { conn = null; setNet('Waiting for ' + label + '…', role === 'ayman'); }); };
+    peer.on('open', () => setNet('Waiting for ' + label + '…', role === 'ayman'));
+    peer.on('connection', c => attach(c));
+    peer.on('error', e => { if (e.type === 'unavailable-id') setNet('This room is already open in another tab', false); });
+    if (role === 'hidaya') setInterval(() => { if ((!conn || !conn.open) && Date.now() - trying > 3500) { trying = Date.now(); attach(peer.connect(otherId)); } }, 1000); };
+  document.head.appendChild(sc); }
+function onData(d) { if (!d) return; if (d.t === 'chat') { say(partnerKey(), d.s); return; } if (d.t === 'act') { startAct(d.a, true); return; } if (d.t === 'hold') { setHold(!!d.on, true); return; } if (typeof d.x !== 'number') return; const o = st[role === 'ayman' ? 'hidaya' : 'ayman']; o.tx = d.x; o.tz = d.z; o.tyaw = d.yaw; o.moving = d.m; if (!o.seen) { o.seen = true; o.x = d.x; o.z = d.z; } }
+
+/* ---------- start ---------- */
+$('final').innerHTML = ENDING.map(() => '<p></p>').join(''); [...$('final').children].forEach((p, i) => p.textContent = ENDING[i]); $('top').textContent = DATA.museumTitle || $('top').textContent;
+const only = Q.get('me');
+document.querySelectorAll('#roles .go').forEach(b => { if (only && b.dataset.r !== only) b.style.display = 'none'; b.onclick = () => begin(b.dataset.r); });
+function begin(r) { role = r; snapCam = true; initAudio(); $('start').classList.add('off'); $('pad').classList.add('on'); $('acts').classList.add('on'); started = true; startNet(); setCard(-1); }
+if (Q.has('s')) { role = only || 'ayman'; started = true; $('acts').classList.add('on'); if (Q.has('near')) { const pk = role === 'ayman' ? 'hidaya' : 'ayman', o2 = st[pk]; o2.x = o2.tx = role === 'ayman' ? .38 : -.38; o2.z = o2.tz = .8; o2.yaw = o2.tyaw = role === 'ayman' ? -.3 : .3; } if (Q.get('act')) setTimeout(() => startAct(Q.get('act'), true), +(Q.get('at') || 200)); if (Q.has('hold')) setTimeout(() => setHold(true, true), 200); if (Q.get('goto')) { const gR = ROOMS[+Q.get('goto') - 1]; if (gR) { st[role].x = st[role].tx = roomInfo[gR.id].xc; st[role].z = st[role].tz = roomInfo[gR.id].zc + 1.2; } } $('start').classList.add('off'); $('pad').classList.add('on'); const z = +Q.get('z'); if (z) { st[role].z = st[role].tz = z; st[role].x = st[role].tx = +(Q.get('x') || 0); } }
+
+/* ---------- the cards: the moment you are standing in front of ---------- */
+function setCard(i) { if (i === curCard) return; curCard = i; const card = $('card'); card.style.opacity = 0;
+  setTimeout(() => { if (i === -1) { $('cn').textContent = 'Entrance'; $('ct').textContent = 'Walk with me'; $('cp').textContent = 'A few moments I never want to forget.'; card.style.opacity = 1; }
+    else if (i >= 0 && i < N) { $('cn').textContent = 'Room ' + (i + 1); $('ct').textContent = MOMENTS[i].title; $('cp').textContent = MOMENTS[i].text; card.style.opacity = 1; chime(); } }, 400); }
+
+/* ---------- together: chat, kisses, hugs, holding hands (sent to each other through the same connection) ---------- */
+const NAMES = { ayman: 'Ayman', hidaya: 'Hidaya' }, partnerKey = () => role === 'hidaya' ? 'ayman' : 'hidaya';
+const smo = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+let act = null, holding = false, holdK = 0, holdSide = 1, toastT = 0;
+const sendMsg = m => { if (typeof conn !== 'undefined' && conn && conn.open) conn.send(m); };
+const toast = txt => { const t = $('toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1900); };
+const gap = () => Math.hypot(st.ayman.x - st.hidaya.x, st.ayman.z - st.hidaya.z);
+function startAct(type, fromNet) { if (act || !role || (type !== 'kiss' && type !== 'hug')) return; if (!fromNet && gap() > 2.6) { toast('Come closer to ' + NAMES[partnerKey()]); return; }
+  const A = st.ayman, B = st.hidaya; act = { type, t0: clock.elapsedTime, dur: type === 'kiss' ? 3.6 : 4, mx: (A.x + B.x) / 2, mz: (A.z + B.z) / 2 };
+  if (!fromNet) sendMsg({ t: 'act', a: type }); chime(); }
+function setHold(on, fromNet) { if (!role) return; if (on && !fromNet && gap() > 2.6) { toast('Come closer to ' + NAMES[partnerKey()]); return; }
+  holding = on; $('aHand').classList.toggle('on', on);
+  if (on) { const me = st[role], ot = st[partnerKey()]; holdSide = ((me.x - ot.x) * Math.cos(ot.yaw) - (me.z - ot.z) * Math.sin(ot.yaw)) >= 0 ? 1 : -1; }
+  if (!fromNet) sendMsg({ t: 'hold', on }); }
+const bubs = [];
+function say(who, text) { text = String(text || '').slice(0, 140); if (!text.trim()) return;
+  const line = document.createElement('div'), b = document.createElement('b'); b.textContent = NAMES[who]; b.style.color = who === 'ayman' ? '#cfe6ff' : '#ffd0dc'; line.append(b, document.createTextNode(text)); $('log').appendChild(line);
+  while ($('log').children.length > 4) $('log').firstChild.remove(); setTimeout(() => { line.style.opacity = 0; setTimeout(() => line.remove(), 1300); }, 15000);
+  bubs.filter(q => q.who === who).forEach(q => q.until = 0);
+  const el = document.createElement('div'); el.className = 'bub'; el.textContent = text; $('bubbles').appendChild(el); bubs.push({ el, who, until: clock.elapsedTime + 4 + text.length * .06 }); }
+$('chatf').addEventListener('submit', e => { e.preventDefault(); const v = $('chati').value.trim(); if (!v || !role) return; say(role, v); sendMsg({ t: 'chat', s: v.slice(0, 140) }); $('chati').value = '';
+  if (matchMedia('(max-width:700px)').matches) { $('chati').blur(); $('chatf').classList.remove('on'); } });
+$('aChat').onclick = () => { const f = $('chatf'); f.classList.toggle('on'); if (f.classList.contains('on')) $('chati').focus(); };
+$('aKiss').onclick = () => startAct('kiss'); $('aHug').onclick = () => startAct('hug'); $('aHand').onclick = () => setHold(!holding);
+addEventListener('keydown', e => { if (!started) return; if (e.target === $('chati')) { if (e.key === 'Escape') { $('chati').blur(); $('chatf').classList.remove('on'); } return; }
+  if (e.key === 'Enter') { e.preventDefault(); $('chatf').classList.add('on'); $('chati').focus(); } if (e.code === 'KeyK') startAct('kiss'); if (e.code === 'KeyH') startAct('hug'); if (e.code === 'KeyJ') setHold(!holding); });
+// their two hands, held: the same clean voxels as the characters
+const clasp = new THREE.Group(); clasp.visible = false; scene.add(clasp);
+{ const cells = [], HIS = C(0xd8a37f), HERS = C(0xf2c6a0);
+  for (let rr = 0; rr < 2; rr++) [-1.5, -.5, .5, 1.5].forEach(x => [-1, 0, 1].forEach(z => { const mine = rr === 0 ? x < 0 : (x === -1.5 || x === .5); cells.push([x, -(rr + .5), z * (rr ? .8 : 1), (mine ? HIS : HERS).clone().multiplyScalar((z === 1 ? 1.02 : z === 0 ? .95 : .86) * (rr ? .96 : 1))]); }));
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(U * 1.03, U * 1.03, U * 1.03), new THREE.MeshStandardMaterial({ roughness: .75 }), cells.length), o = new THREE.Object3D();
+  cells.forEach(([x, y, z, c], i) => { o.position.set(x * U, y * U, z * U); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c); }); clasp.add(im); }
+const kissHeart = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthTest: false, opacity: 0 })); kissHeart.renderOrder = 9; scene.add(kissHeart);
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), PIN = +(new URLSearchParams(location.search).get('pin') || 0);   // pin: only for testing (keeps a kiss/hug on screen)
+
+/* ---------- the loop ---------- */
+const clock = new THREE.Clock(), camP = V3(0, 4, 12), camL = V3(0, 1.8, 0);
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, wide = camera.aspect < 1 ? 1.5 : 1;
+  if (started && role) {
+    const me = st[role], pressing = !act && (keys.u || keys.d || keys.l || keys.r); let vx = pressing ? (keys.r ? 1 : 0) - (keys.l ? 1 : 0) : 0, vz = pressing ? (keys.d ? 1 : 0) - (keys.u ? 1 : 0) : 0, len = Math.hypot(vx, vz) || 1, sp = (vx || vz) ? 3.4 : 0;
+    if (holding && !pressing && !act) { const ot = st[partnerKey()], tx = ot.x + holdSide * Math.cos(ot.yaw) * .8, tz = ot.z - holdSide * Math.sin(ot.yaw) * .8, d = Math.hypot(tx - me.x, tz - me.z);   // hand in hand: I follow and stay at your side
+      if (d > .1) { vx = (tx - me.x) / d; vz = (tz - me.z) / d; len = 1; sp = Math.min(4.4, d * 5); } }
+    if (holding && gap() > 3.4) setHold(false);
+    const from = cellOf(me.x, me.z), nx = me.x + vx / len * sp * dt, nz = me.z + vz / len * sp * dt;     // along the path, into the rooms only through their doors
+    if (walkable(nx, nz, from)) { me.x = nx; me.z = nz; } else if (walkable(nx, me.z, from)) me.x = nx; else if (walkable(me.x, nz, from)) me.z = nz;
+    if (sp) me.tyaw = holding && !pressing ? st[partnerKey()].yaw : Math.atan2(vx, vz); me.moving = sp ? 1 : 0;
+    if (act) { const side = role === 'ayman' ? -1 : 1, tx = act.mx + side * (act.type === 'kiss' ? .38 : .32), tz = act.mz;      // kiss / hug: side by side, turned a little to each other
+      if (Math.hypot(tx - me.x, tz - me.z) < 1.6) { me.x = lerp(me.x, tx, Math.min(1, dt * 6)); me.z = lerp(me.z, tz, Math.min(1, dt * 6)); } me.tyaw = -side * .3; }
+    if (conn && conn.open && t - lastSend > .066) { lastSend = t; conn.send({ x: +me.x.toFixed(3), z: +me.z.toFixed(3), yaw: +me.tyaw.toFixed(3), m: me.moving }); } }
+  ['ayman', 'hidaya'].forEach(k => { const o = st[k], c = CH2[k], mine = k === role;
+    if (!mine) { const px = o.x, pz = o.z; o.x = lerp(o.x, o.tx, Math.min(1, dt * 9)); o.z = lerp(o.z, o.tz, Math.min(1, dt * 9)); o.dist = Math.hypot(o.x - px, o.z - pz); } else { o.dist = o.px === undefined ? 0 : Math.hypot(o.x - o.px, o.z - o.pz); o.px = o.x; o.pz = o.z; }
+    o.step += o.dist * 7.5; o.walk = lerp(o.walk, o.dist > .002 ? 1 : 0, Math.min(1, dt * 8)); let dy = o.tyaw - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw += dy * Math.min(1, dt * 10);
+    c.root.position.set(o.x, 0, o.z); c.root.rotation.y = o.yaw; c.pose(0, o.step, o.walk);
+    const ot = st[k === 'ayman' ? 'hidaya' : 'ayman'], dd = Math.hypot(ot.x - o.x, ot.z - o.z); let look = Math.sin(t * .6 + (k === 'hidaya' ? 2 : 0)) * .08 * (1 - o.walk);
+    if (dd < 2.8) { let a = Math.atan2(ot.x - o.x, ot.z - o.z) - o.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); look = clamp(a, -.85, .85); }        // close together: they look at each other
+    c.head.rotation.y = lerp(c.head.rotation.y, look, Math.min(1, dt * 5)); c.upper.scale.y = 1 + Math.sin(t * 1.8 + (k === 'hidaya' ? 1 : 0)) * .012 * (1 - o.walk);
+    const at = act ? t - act.t0 : 0, ak = act ? smo(0, .55, at) * (1 - smo(act.dur - .6, act.dur, at)) : 0, sd = k === 'ayman' ? -1 : 1, kiss = act && act.type === 'kiss', hug = act && act.type === 'hug';
+    c.upper.rotation.z = sd * (kiss ? .09 : hug ? .05 : 0) * ak; c.head.rotation.z = sd * (kiss ? .07 : hug ? .12 : 0) * ak;
+    if (kiss) c.head.rotation.y = lerp(c.head.rotation.y, -sd * .28, ak);
+    if (hug) { const inner = sd < 0 ? c.armR : c.armL; inner.rotation.z += -sd * .7 * ak; inner.rotation.x += -.3 * ak; }                       // an arm around each other's waist
+    if (holdK > .01 && !act) { const lx = (ot.x - o.x) * Math.cos(o.yaw) - (ot.z - o.z) * Math.sin(o.yaw), arm = lx > 0 ? c.armR : c.armL, sw = Math.sin(st.ayman.step) * .12 * Math.max(st.ayman.walk, st.hidaya.walk);
+      arm.rotation.z += (lx > 0 ? 1 : -1) * .16 * holdK; arm.rotation.x = lerp(arm.rotation.x, -.12 + sw, holdK); (lx > 0 ? c.handR : c.handL).visible = holdK < .5; (lx > 0 ? c.handL : c.handR).visible = true; o.inner = lx > 0 ? c.handR : c.handL; }
+    else { c.handL.visible = c.handR.visible = true; o.inner = null; }
+    if (t > (c.nb || 0)) { c.bu = t + .13; c.nb = t + rand(2.2, 5); } c.setFace({ mood: 'smile', blink: t < (c.bu || 0) || ak > .4, blush: k === 'hidaya' ? .35 + ak * .4 + holdK * .2 : 0 }); c.paint(0, 0); blobs[k].position.set(o.x, .02, o.z); });
+  // after the kiss or the hug
+  if (act && PIN) act.t0 = t - PIN;
+  if (act && t - act.t0 > act.dur) act = null;
+  holdK = lerp(holdK, holding && gap() < 2 ? 1 : 0, Math.min(1, dt * 5));
+  if (holdK > .5 && st.ayman.inner && st.hidaya.inner) { st.ayman.inner.getWorldPosition(tmpA); st.hidaya.inner.getWorldPosition(tmpB); clasp.visible = true; clasp.position.copy(tmpA).add(tmpB).multiplyScalar(.5); clasp.position.y += U * .6; clasp.rotation.y = Math.atan2(-(tmpB.z - tmpA.z), tmpB.x - tmpA.x); } else clasp.visible = false;
+  { const kk = act && act.type === 'kiss' ? smo(.5, 1.1, t - act.t0) * (1 - smo(act.dur - .6, act.dur, t - act.t0)) : 0; if (kk > 0) { him.head.getWorldPosition(tmpA); her.head.getWorldPosition(tmpB); kissHeart.position.copy(tmpA).add(tmpB).multiplyScalar(.5).add(V3(0, .38, .45)); } kissHeart.material.opacity = kk; kissHeart.scale.setScalar((.32 + Math.sin(t * 4) * .03) * kk + .001); }
+  if (act && act.type === 'hug' && t > heartAt - .7) { heartAt = t + .45; const h = lilHearts.find(q => q.userData.life <= 0); if (h) Object.assign(h.userData, { life: 1, x: (st.ayman.x + st.hidaya.x) / 2 + rand(-.4, .4), y: 2.6, z: (st.ayman.z + st.hidaya.z) / 2 }); }
+  // speech bubbles above the one who talks
+  for (let i = bubs.length - 1; i >= 0; i--) { const q = bubs[i]; if (t > q.until) { q.el.style.opacity = 0; if (t > q.until + .6) { q.el.remove(); bubs.splice(i, 1); } continue; }
+    CH2[q.who].root.getWorldPosition(tmpA); tmpA.y += 3.35; tmpA.project(camera); q.el.style.left = ((tmpA.x * .5 + .5) * innerWidth) + 'px'; q.el.style.top = ((-tmpA.y * .5 + .5) * innerHeight) + 'px'; q.el.style.display = tmpA.z < 1 ? '' : 'none'; }
+  // a three-quarter view from above, like a little model of the museum: you see the path turn and the rooms along it
+  const me = st[role || 'ayman'], por = camera.aspect < 1, tp = por ? V3(me.x, 13.5, me.z + 9.5) : V3(me.x, 10.5, me.z + 9), tl = por ? V3(me.x, .6, me.z - 4.6) : V3(me.x, .6, me.z - 2.2);   // on a phone: you lower on the screen, more of the museum ahead
+  if (snapCam) { camP.copy(tp); camL.copy(tl); snapCam = false; }
+  const A = st.ayman, B = st.hidaya, close = Math.hypot(A.x - B.x, A.z - B.z) < 2.4 && A.walk < .3 && B.walk < .3;
+  if (close && t > heartAt) { heartAt = t + 1.1; const h = lilHearts.find(q => q.userData.life <= 0); if (h) Object.assign(h.userData, { life: 1, x: (A.x + B.x) / 2 + rand(-.3, .3), y: 2.7, z: (A.z + B.z) / 2 }); }
+  lilHearts.forEach(h => { const u = h.userData; if (u.life <= 0) { h.material.opacity = 0; return; } u.life -= dt * .45; u.y += dt * .5; h.position.set(u.x + Math.sin(u.life * 6) * .12, u.y, u.z); h.scale.setScalar(.25 + (1 - u.life) * .2); h.material.opacity = Math.min(1, u.life * 1.5); });
+  camP.lerp(tp, Math.min(1, dt * 3.2)); camL.lerp(tl, Math.min(1, dt * 4)); camera.position.copy(camP); camera.lookAt(camL);
+  if (started && role) { const [rr, cc] = cellOf(me.x, me.z), here = isWalk(rr, cc) ? reg(G[rr][cc]) : 'P';
+    setCard(here === 'S' ? -1 : here === 'P' || here === 'H' ? -2 : roomIdx[here]);
+    $('final').classList.toggle('on', here === 'H'); if (here === 'H' && !finalShown) { finalShown = true; chime(); } }
+  warm.position.set(me.x, 4.2, me.z + 1); music();
+  heart.rotation.y = Math.sin(t * .5) * .5; const beat = Math.exp(-((t % 1.2)) * 6); heart.scale.setScalar(1 + beat * .05); hGlow.material.opacity = .55 + beat * .3 + .1 * Math.sin(t * 2);
+  const pa = dg.attributes.position; for (let i = 0; i < DN; i++) { dp[i * 3 + 1] += dt * .05; dp[i * 3] += Math.sin(t * .4 + i) * dt * .02; if (dp[i * 3 + 1] > 5.2) dp[i * 3 + 1] = .2; } pa.needsUpdate = true;
+  composer.render();
+});
+</script>
+</body>
+</html>
