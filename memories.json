@@ -1,0 +1,51 @@
+{
+  "_help": "Put each photo in the museum/photos folder and write its file name in \"photo\" (for example \"photos/marina.jpg\"). A full https link also works if the site allows it. Leave \"photo\" empty (\"\") and the frame stays empty. Add, remove or reorder memories: the museum builds one room per memory, in this order, then the last room.",
+  "museumTitle": "The museum of our best moments",
+  "ending": [
+    "I love you so much, my dear beautiful Hidaya.",
+    "I can't live without you.",
+    "I'm always afraid of losing you."
+  ],
+  "memories": [
+    {
+      "title": "Our first date",
+      "text": "Marina, Salé. The day our story really began.",
+      "photo": ""
+    },
+    {
+      "title": "The first time I held your hand",
+      "text": "We were studying for the driving test together, and while you were explaining things to me, I held your hand for the very first time.",
+      "photo": ""
+    },
+    {
+      "title": "Our first mall and cinema date",
+      "text": "Our first time at the mall together, just you and me, watching a movie at the cinema.",
+      "photo": ""
+    },
+    {
+      "title": "A day at the mall",
+      "text": "One day at the mall that I will never forget.",
+      "photo": ""
+    },
+    {
+      "title": "The day at the zoo",
+      "text": "A whole day together, walking through the zoo park.",
+      "photo": ""
+    },
+    {
+      "title": "Our first photo together",
+      "text": "Our first picture together after we made up, sitting side by side at (Jrida).",
+      "photo": ""
+    },
+    {
+      "title": "The café",
+      "text": "You came wearing a pink shirt and a pink cap. I will never forget that day. I saw you and I just stood there, speechless. You looked so beautiful, and I kept asking myself how you chose someone like me.",
+      "photo": ""
+    },
+    {
+      "title": "21 October",
+      "text": "The anniversary. A day I will never forget either.",
+      "photo": ""
+    }
+  ]
+}
